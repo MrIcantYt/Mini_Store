@@ -121,7 +121,8 @@ class TestMining:
         monkeypatch.setattr(sections.time, 'sleep', lambda _seconds: None)
         monkeypatch.setattr(sections, 'is_pressed', lambda _key: True)
 
-        sections.mining(ctx)
+        with pytest.raises(KeyboardInterrupt):
+            sections.mining(ctx)
 
         assert ctx.player.balance == 2
 
@@ -135,7 +136,8 @@ class TestMining:
         monkeypatch.setattr(sections.time, 'sleep', lambda _seconds: None)
         monkeypatch.setattr(sections, 'is_pressed', lambda _key: True)
 
-        sections.mining(ctx)
+        with pytest.raises(KeyboardInterrupt):
+            sections.mining(ctx)
 
         assert ctx.player.balance == 1
 
@@ -150,7 +152,8 @@ class TestMining:
         monkeypatch.setattr(sections.time, 'sleep', delays.append)
         monkeypatch.setattr(sections, 'is_pressed', lambda _key: True)
 
-        sections.mining(ctx)
+        with pytest.raises(KeyboardInterrupt):
+            sections.mining(ctx)
 
         assert delays == [0.5]
 

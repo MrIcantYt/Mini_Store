@@ -29,6 +29,35 @@ class DailyContract:
         self.progress = min(self.progress + amount, self.target)
         return True
 
+    def to_dict(self) -> dict:
+        return {
+            'kind': self.kind.name,
+            'target': self.target,
+            'progress': self.progress,
+            'last_update_date': self.last_update_date.isoformat(),
+            'completed': self.completed,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> DailyContract:
+        kind = data['kind']
+
+        if isinstance(kind, str):
+            kind = ContractKind[kind]
+
+        last_update_date = data['last_update_date']
+
+        if isinstance(last_update_date, str):
+            last_update_date = date.fromisoformat(last_update_date)
+
+        return cls(
+            kind=kind,
+            target=data['target'],
+            progress=data.get('progress', 0),
+            last_update_date=last_update_date,
+            completed=data.get('completed', False),
+        )
+
 
 @dataclass(slots=True)
 class DailyContext:
@@ -45,3 +74,18 @@ class DailyContext:
         if self.contract is None:
             return False
         return self.contract.update_progress(kind, amount)
+
+    def to_dict(self) -> dict:
+        return {
+            'contract': self.contract.to_dict() if self.contract is not None else None,
+            'discount_item_id': self.discount_item_id,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> DailyContext:
+        contract = data.get('contract')
+
+        return cls(
+            contract=DailyContract.from_dict(contract) if contract is not None else None,
+            discount_item_id=data.get('discount_item_id'),
+        )

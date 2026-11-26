@@ -21,6 +21,7 @@ from datetime import datetime, timedelta
 from typing import Final
 
 from mini_store.colors import Colors
+from mini_store.db import Save
 from mini_store.games import *
 from mini_store.keyboard import is_pressed, wait
 from mini_store.models import ContractKind, DailyContext, DailyContract, GameContext
@@ -218,7 +219,7 @@ def promocode(ctx: GameContext) -> None:
 
 
 def game_exit(ctx: GameContext) -> None:
-    ctx.db.save_player(ctx.player)
+    ctx.db.upsert_save(Save(player=ctx.player, daily=ctx.daily))
 
     print('\nПрогресс сохранен! Прощайте, удачи вам! \n')
 

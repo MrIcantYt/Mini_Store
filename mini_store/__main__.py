@@ -4,7 +4,7 @@ from typing import Literal
 
 from mini_store.colors import Colors, enable_ansi
 from mini_store.config import CONFIG
-from mini_store.db import JsonDataBase
+from mini_store.db import JsonDataBase, Save
 from mini_store.exceptions import SignCheckError
 from mini_store.games import *
 from mini_store.models import DailyContext, GameContext, Player
@@ -14,10 +14,36 @@ from mini_store.utils import *
 enable_ansi()
 
 
+def _delete_save(db: JsonDataBase, players: list[Player]) -> list[Player]:
+    """Удаляет выбранное сохранение и возвращает оставшиеся."""
+    cls()
+    print('=== УДАЛЕНИЕ СОХРАНЕНИЯ ===\n')
+
+    options: list = [Option(f'Сохранение #{p.id}', p) for p in players]
+    options.extend([Spacer(), Option('Отмена', 'CANCEL')])
+
+    choice: Player | None | Literal['CANCEL'] = ask_option(
+        'Выберите сохранение для удаления: ', options
+    )
+
+    if not isinstance(choice, Player):
+        return players
+
+    if not ask_confirmation(f'\nВы уверены, что хотите удалить сохранение #{choice.id}?'):
+        print(f'\n{Colors.yellow}Удаление отменено.{Colors.reset}\n')
+        return players
+
+    db.delete_save(choice.id)
+
+    print(f'\n{Colors.green}Сохранение #{choice.id} удалено.{Colors.reset}\n')
+
+    return [player for player in players if player.id != choice.id]
+
+
 def select_or_create_player(db: JsonDataBase) -> Player:
     """Выбирает существующее сохранение или создаёт новое."""
     try:
-        players = db.get_all_players()
+        players = db.get_players()
     except (FileNotFoundError, SignCheckError, ValueError, JSONDecodeError, TypeError) as e:
         if isinstance(e, FileNotFoundError):
             print(
@@ -36,7 +62,7 @@ def select_or_create_player(db: JsonDataBase) -> Player:
 
     if not players:
         player = Player(id=1)
-        db.save_player(player)
+        db.upsert_player(player)
         return player
 
     players.sort(key=lambda p: p.id)
@@ -52,11 +78,15 @@ def select_or_create_player(db: JsonDataBase) -> Player:
                 Spacer(),
                 Option('Создать новую игру', 'NEW', color=Colors.green),
                 Spacer(),
+                Option('Удалить сохранение', 'DELETE', color=Colors.red),
+                Spacer(),
                 Option('Выход', 'EXIT'),
             ]
         )
 
-        choice: Player | None | Literal['EXIT', 'NEW'] = ask_option('Выберите слот: ', options)
+        choice: Player | None | Literal['EXIT', 'NEW', 'DELETE'] = ask_option(
+            'Выберите слот: ', options
+        )
 
         match choice:
             case None | 'EXIT':
@@ -65,8 +95,18 @@ def select_or_create_player(db: JsonDataBase) -> Player:
             case 'NEW':
                 next_id = max((p.id for p in players), default=0) + 1
                 new_player = Player(id=next_id)
-                db.save_player(new_player)
+                db.upsert_player(new_player)
                 return new_player
+            case 'DELETE':
+                players = _delete_save(db, players)
+
+                if not players:
+                    print(f'{Colors.yellow}Сохранений не осталось, создано новое.{Colors.reset}\n')
+                    new_player = Player(id=1)
+                    db.upsert_player(new_player)
+                    return new_player
+
+                continue
 
         assert isinstance(choice, Player), 'choice must be a Player at this point'
         return choice
@@ -80,7 +120,10 @@ def init_game() -> GameContext:
     player = select_or_create_player(db)
     cls()
 
-    return GameContext(player, db, DailyContext())
+    save = db.get_save_by_id(player.id)
+    daily = save.daily if save is not None else DailyContext()
+
+    return GameContext(player, db, daily)
 
 
 def main() -> None:
@@ -131,9 +174,8 @@ def main() -> None:
         except KeyboardInterrupt:
             cls()
 
-        ctx.db.save_player(ctx.player)
+        ctx.db.upsert_save(Save(player=ctx.player, daily=ctx.daily))
 
 
-# Запуск игры
 if __name__ == '__main__':
     main()

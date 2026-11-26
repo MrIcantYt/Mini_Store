@@ -8,8 +8,7 @@ dist/
 
 # Save
 game.db
-game.json
-game.json.tmp
+game.json*
 
 # Editor
 .zed/

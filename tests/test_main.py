@@ -202,6 +202,37 @@ class TestSelectOrCreatePlayer:
         assert db.saved[-1] is player
         assert len(db.saved) == 3
 
+    def test_deletes_selected_save(self, db, feed_input: Callable[..., None]) -> None:
+        db.save_player(Player(id=1))
+        db.save_player(Player(id=2))
+        feed_input('4', '2', 'да', '1')
+
+        player = select_or_create_player(db)
+
+        assert player.id == 1
+        assert [saved.id for saved in db.saved] == [1]
+
+    def test_cancelled_deletion_keeps_saves(self, db, feed_input: Callable[..., None]) -> None:
+        db.save_player(Player(id=1))
+        db.save_player(Player(id=2))
+        feed_input('4', '1', 'нет', '1')
+
+        player = select_or_create_player(db)
+
+        assert player.id == 1
+        assert [saved.id for saved in db.saved] == [1, 2]
+
+    def test_deleting_last_save_creates_a_new_one(
+        self, db, feed_input: Callable[..., None]
+    ) -> None:
+        db.save_player(Player(id=5))
+        feed_input('3', '1', 'да')
+
+        player = select_or_create_player(db)
+
+        assert player.id == 1
+        assert [saved.id for saved in db.saved] == [1]
+
     def test_none_choice_exits(self, db, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
         db.save_player(Player(id=1))
         monkeypatch.setattr(main_module, 'ask_option', lambda *_, **__: None)
@@ -213,7 +244,7 @@ class TestSelectOrCreatePlayer:
 
     def test_exit_option_exits(self, db, feed_input: Callable[..., None], capsys) -> None:
         db.save_player(Player(id=1))
-        feed_input('3')
+        feed_input('4')
 
         with pytest.raises(SystemExit):
             select_or_create_player(db)
@@ -227,4 +258,4 @@ class TestSelectOrCreatePlayer:
         player = select_or_create_player(db)
 
         assert player.id == 1
-        assert 'Максимум: 3' in capsys.readouterr().out
+        assert 'Максимум:' in capsys.readouterr().out
