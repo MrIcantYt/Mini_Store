@@ -47,7 +47,7 @@ class GuessNumberGame(AbstractGame):
 
         if self._player.lucky_amulet:
             print(
-                f'\nЗагаданное число: {Colors.yellow}{"Чётное" if guess_number % 2 == 0 else "Нечётное"}{Colors.reset}'
+                f'\nЗагаданное число {Colors.yellow}{"чётное" if guess_number % 2 == 0 else "нечётное"}{Colors.reset}'
             )
 
         print()

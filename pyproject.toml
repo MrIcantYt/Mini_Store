@@ -32,13 +32,16 @@ dev = [
     "ty>=0.0.95",
 ]
 
-[tool.pytest.ini_options]
+[tool.pytest]
 testpaths = ['tests']
 pythonpath = ['.']
 addopts = ['--cov=mini_store', '--cov-report=term-missing']
 
 [tool.coverage.run]
 source = ['mini_store']
+omit = [
+    'mini_store/games/__template.py',
+]
 
 [tool.coverage.report]
-fail_under = 85
+fail_under = 90

@@ -14,11 +14,11 @@ class TestRockScissorsPaper:
         ctx: GameContext,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        game = RockScissorsPaperGame(ctx)
-        feed_input('камень')
         monkeypatch.setattr(rsp_module.random, 'choice', lambda _items: 'ножницы')
         monkeypatch.setattr(rsp_module.random, 'randint', lambda _a, _b: 50)
+        feed_input('камень')
 
+        game = RockScissorsPaperGame(ctx)
         game.play()
 
         assert ctx.player.balance == 25
@@ -30,11 +30,12 @@ class TestRockScissorsPaper:
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
         ctx.player.potion_luck = True
-        game = RockScissorsPaperGame(ctx)
-        feed_input('камень')
+
         monkeypatch.setattr(rsp_module.random, 'choice', lambda _items: 'ножницы')
         monkeypatch.setattr(rsp_module.random, 'randint', lambda _a, _b: 20)
+        feed_input('камень')
 
+        game = RockScissorsPaperGame(ctx)
         game.play()
 
         assert ctx.player.balance == 50
@@ -45,11 +46,26 @@ class TestRockScissorsPaper:
         ctx: GameContext,
         monkeypatch: pytest.MonkeyPatch,
     ) -> None:
-        game = RockScissorsPaperGame(ctx)
-        feed_input('invalid', 'камень')
         monkeypatch.setattr(rsp_module.random, 'choice', lambda _items: 'ножницы')
         monkeypatch.setattr(rsp_module.random, 'randint', lambda _a, _b: 50)
+        feed_input('invalid', 'камень')
 
+        game = RockScissorsPaperGame(ctx)
         game.play()
 
         assert ctx.player.balance == 25
+
+    def test_extra_life(
+        self,
+        ctx: GameContext,
+        capsys: pytest.CaptureFixture[str],
+        feed_input: Callable[..., None],
+    ) -> None:
+        ctx.player.lucky_ticket = True
+
+        feed_input(default='камень')
+
+        game = RockScissorsPaperGame(ctx)
+        game.play()
+
+        assert '+1' in capsys.readouterr().out
