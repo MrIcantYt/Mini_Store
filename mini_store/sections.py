@@ -63,10 +63,14 @@ def shop(ctx: GameContext) -> None:
 def profile(ctx: GameContext) -> None:
     cls()
 
+    next_lvl_info = (
+        f' (до следующего уровня {Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}{Colors.reset} XP)\n'
+        if ctx.player.lvl < 100
+        else ' (MAX)\n'
+    )
+
     print(
-        f'\n--- ПРОФИЛЬ ИГРОКА ---\n'
-        f'⭐ Уровень: {Colors.yellow}{ctx.player.lvl}{Colors.reset} '
-        f'(до следующего уровня {Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}{Colors.reset} XP)\n'
+        f'\n--- ПРОФИЛЬ ИГРОКА ---\n⭐ Уровень: {Colors.yellow}{ctx.player.lvl}{Colors.reset}{next_lvl_info}'
         f'📈 Опыт: {Colors.yellow}{fmt(ctx.player.xp)}{Colors.reset} / '
         f'{Colors.yellow}{fmt(ctx.player.lvl * 100)}{Colors.reset} XP\n'
         f'💰 Баланс: {Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} монет'
