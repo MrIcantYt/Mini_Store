@@ -146,7 +146,7 @@ def main() -> None:
             Option(get_text(ctx.player.language, 'shop'), shop),
             Option(get_text(ctx.player.language, 'games'), game),
             Option(get_text(ctx.player.language, 'profile'), profile),
-            Option('Язык / Language', change_language),
+            # Option('Язык / Language', change_language),
             Option(get_text(ctx.player.language, 'mining'), mining),
             Option(get_text(ctx.player.language, 'bank'), bank_menu),
             Option(get_text(ctx.player.language, 'contracts'), merchant_contracts),
