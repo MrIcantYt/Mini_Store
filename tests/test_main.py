@@ -8,10 +8,11 @@ import pytest
 import mini_store.__main__ as main_module
 import mini_store.shop as shop_module
 from mini_store.__main__ import init_game, main, select_or_create_player
-from mini_store.config import CONFIG
+from mini_store.config import Config
 from mini_store.exceptions import SignCheckError
 from mini_store.models import Player
 from mini_store.sign import SignedJson
+from mini_store.translations import LanguageEnum, tr
 
 
 def test_version_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
@@ -19,7 +20,7 @@ def test_version_flag(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFix
 
     main()
 
-    assert capsys.readouterr().out.strip() == f'Mini-Store {CONFIG.version}'
+    assert capsys.readouterr().out.strip() == f'Mini-Store {Config.version}'
 
 
 def write_raw_save(path: Path, content: str) -> None:
@@ -102,6 +103,18 @@ class TestInitGame:
         assert ctx.player.has_coffee is False
         assert ctx.player.bank_deposit == 0
         assert ctx.player.bank_turns == 0
+
+    def test_init_game_applies_saved_language(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, feed_input: Callable[..., None]
+    ) -> None:
+        monkeypatch.chdir(tmp_path)
+        SignedJson(tmp_path / 'game.json').dump({'players': [{'id': 1, 'language': 'en'}]})
+        feed_input('1')
+
+        ctx = init_game()
+
+        assert ctx.player.language == LanguageEnum.EN
+        assert tr('shop') == 'Shop'
 
 
 def fail_with(error: BaseException) -> Callable[[], list[Player]]:

@@ -5,6 +5,7 @@ import pytest
 
 from mini_store import sections
 from mini_store.models import ContractKind, DailyContract, GameContext
+from mini_store.translations import LanguageEnum, get_language, tr
 from tests.conftest import FakeDB
 
 
@@ -199,6 +200,33 @@ class TestEasterEgg:
         assert ctx.player.balance == 0
 
 
+class TestChangeLanguage:
+    def test_updates_player_and_current_language(
+        self,
+        ctx: GameContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(sections, 'ask_option', lambda *args, **kwargs: LanguageEnum.EN)
+
+        sections.change_language(ctx)
+
+        assert ctx.player.language == LanguageEnum.EN
+        assert get_language() == LanguageEnum.EN
+        assert tr('shop') == 'Shop'
+
+    def test_cancel_keeps_current_language(
+        self,
+        ctx: GameContext,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        monkeypatch.setattr(sections, 'ask_option', lambda *args, **kwargs: None)
+
+        sections.change_language(ctx)
+
+        assert ctx.player.language == LanguageEnum.RU
+        assert get_language() == LanguageEnum.RU
+
+
 class TestReset:
     def test_reset_confirmed(
         self,
@@ -208,6 +236,8 @@ class TestReset:
     ) -> None:
         old_player = ctx.player
         old_player.balance = 500
+        old_player.language = LanguageEnum.EN
+        sections.set_language(LanguageEnum.EN)
         monkeypatch.setattr(sections, 'ask_confirmation', lambda _prompt: True)
         monkeypatch.setattr(sections.time, 'sleep', lambda _seconds: None)
 
@@ -215,6 +245,8 @@ class TestReset:
 
         assert ctx.player is not old_player
         assert ctx.player.balance == 0
+        assert ctx.player.language == LanguageEnum.RU
+        assert get_language() == LanguageEnum.RU
         assert db.resets == 1
 
     def test_reset_cancelled(

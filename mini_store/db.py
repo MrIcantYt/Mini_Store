@@ -5,7 +5,7 @@ from pathlib import Path
 from shutil import copy2
 from typing import Any, Final
 
-from mini_store.config import CONFIG
+from mini_store.config import Config
 from mini_store.exceptions import SignCheckError
 from mini_store.models import DailyContext, Player
 from mini_store.sign import SignedJson
@@ -102,7 +102,7 @@ class AbstractDataBase(ABC):
 class JsonDataBase(AbstractDataBase):
     def __init__(self, db_path: str | PathLike[str] = Path('game.json')) -> None:
         self.path = Path(db_path)
-        self.json = SignedJson(self.path, check_sign=not CONFIG.is_debug)
+        self.json = SignedJson(self.path, check_sign=not Config.is_debug)
 
     @property
     def _base_struct(self) -> dict[str, Any]:

@@ -3,6 +3,7 @@ from random import randint
 from typing import Any, NamedTuple, cast
 
 from mini_store.colors import Colors
+from mini_store.translations import LanguageEnum, resolve_language
 from mini_store.utils import fmt
 
 MAX_LEVEL = 100
@@ -28,7 +29,7 @@ class Converted(NamedTuple):
 @dataclass(slots=True)
 class Player:
     id: int
-    language: str = 'ru'
+    language: LanguageEnum = LanguageEnum.RU
     rebirths: int = 0
     _balance: int = 0
     balance_multiplier: int = 1
@@ -61,6 +62,11 @@ class Player:
     def from_dict(cls, data: dict[str, object]) -> Player:
         player_data = data.copy()
         player_data['_balance'] = player_data.pop('balance')
+        language = player_data.get('language')
+
+        if isinstance(language, str):
+            player_data['language'] = resolve_language(language)
+
         return cls(**cast(Any, player_data))
 
     @property
