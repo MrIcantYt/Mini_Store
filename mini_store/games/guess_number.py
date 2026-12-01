@@ -2,6 +2,7 @@ from enum import Enum
 from random import randint
 
 from mini_store.colors import Colors
+from mini_store.models.contract import ContractKind
 from mini_store.utils import cls
 from mini_store.utils.ask_functions import Option, ask_number, ask_option
 
@@ -37,6 +38,8 @@ class GuessNumberGame(AbstractGame):
 
         life = 4 if self._player.lucky_amulet else 3
 
+        attempts = 0
+
         if self._player.lucky_ticket:
             life += 1
 
@@ -61,10 +64,19 @@ class GuessNumberGame(AbstractGame):
             if user_number is None:
                 return
 
+            attempts += 1
             life -= 1
 
             if user_number == guess_number:
                 cls()
+                self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_WINS)
+
+                if attempts <= 3:
+                    self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_FAST)
+
+                if level_choose is Levels.hard:
+                    self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_HARD)
+
                 is_win = self._player.check_luck()
                 reward = level_choose.win_reward
 

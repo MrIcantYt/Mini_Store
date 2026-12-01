@@ -4,7 +4,8 @@ import pytest
 
 import mini_store.games.guess_number as guess_module
 from mini_store.games.guess_number import GuessNumberGame, Levels
-from mini_store.models import GameContext, Player
+from mini_store.models import ContractKind, GameContext, Player
+from mini_store.models.daily import DailyContract
 
 
 class TestGuessNumber:
@@ -24,11 +25,37 @@ class TestGuessNumber:
         monkeypatch.setattr(Player, 'check_luck', lambda _self: False)
         feed_input('1', '7')
 
+        ctx.daily.contract = DailyContract(
+            kind=ContractKind.GUESS_NUMBER_WINS,
+            target=2,
+        )
+
         game = GuessNumberGame(ctx)
         game.play()
 
         assert ctx.player.balance == 25
         assert ctx.player.xp == 25
+        assert ctx.daily.contract.progress == 1
+
+    def test_fast_win(
+        self,
+        ctx: GameContext,
+        monkeypatch: pytest.MonkeyPatch,
+        feed_input: Callable[..., None],
+    ) -> None:
+        ctx.daily.contract = DailyContract(
+            kind=ContractKind.GUESS_NUMBER_FAST,
+            target=1,
+        )
+
+        monkeypatch.setattr(guess_module, 'randint', lambda _a, _b: 7)
+        monkeypatch.setattr(Player, 'check_luck', lambda _self: False)
+        feed_input('1', '1', '2', '7')
+
+        game = GuessNumberGame(ctx)
+        game.play()
+
+        assert ctx.daily.contract.progress == 1
 
     def test_lucky_ticket_adds_life(
         self,
@@ -74,3 +101,23 @@ class TestGuessNumber:
         game.play()
 
         assert ctx.player.balance == 0
+
+    def test_hard_win(
+        self,
+        ctx: GameContext,
+        monkeypatch: pytest.MonkeyPatch,
+        feed_input: Callable[..., None],
+    ) -> None:
+        ctx.daily.contract = DailyContract(
+            kind=ContractKind.GUESS_NUMBER_HARD,
+            target=1,
+        )
+
+        monkeypatch.setattr(guess_module, 'randint', lambda _a, _b: 7)
+        monkeypatch.setattr(Player, 'check_luck', lambda _self: False)
+        feed_input('3', '7')
+
+        game = GuessNumberGame(ctx)
+        game.play()
+
+        assert ctx.daily.contract.progress == 1

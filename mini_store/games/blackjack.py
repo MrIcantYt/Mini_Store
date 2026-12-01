@@ -70,8 +70,16 @@ class BlackjackGame(AbstractGame):
         bot_score = self._dealer_turn(deck, bot_cards, bot_score)
         self._settle_insurance(insurance_bet, dealer_blackjack)
 
+        round_won = False
+
         for index, hand in enumerate(player_hands):
-            self._settle_hand(index, hand, len(player_hands), bot_score, dealer_blackjack)
+            hand_won = self._settle_hand(
+                index, hand, len(player_hands), bot_score, dealer_blackjack
+            )
+            round_won = round_won or hand_won
+
+        if round_won:
+            self._ctx.daily.update_contract_progress(ContractKind.BLACKJACK_WINS)
 
         self._ctx.daily.update_contract_progress(ContractKind.BLACKJACK_ROUNDS)
         self._apply_bank_interest()
@@ -270,7 +278,7 @@ class BlackjackGame(AbstractGame):
         hands_count: int,
         bot_score: int,
         dealer_blackjack: bool,
-    ) -> None:
+    ) -> bool:
         if hands_count > 1:
             print(
                 f'{Colors.blue}--- Итог по Руке №{index + 1} ({hand.score} очков) ---{Colors.reset}'
@@ -278,7 +286,7 @@ class BlackjackGame(AbstractGame):
 
         if hand.overflow:
             print(f'{Colors.red}Эта рука проиграла из-за перебора.{Colors.reset}\n')
-            return
+            return False
 
         natural_blackjack = hands_count == 1 and len(hand.cards) == 2 and hand.score == 21
 
@@ -289,7 +297,7 @@ class BlackjackGame(AbstractGame):
                 print(
                     f'{Colors.yellow}🤝 У дилера тоже Блекджек! Ставка возвращена.{Colors.reset}\n'
                 )
-                return
+                return False
 
             profit = int(hand.bet * BLACKJACK_PAYOUT)
 
@@ -301,7 +309,7 @@ class BlackjackGame(AbstractGame):
                 f'{self._player.add_coins_and_xp(coins=profit, xp=WIN_XP)}\n',
                 sep='\n',
             )
-            return
+            return True
 
         if bot_score > 21 or hand.score > bot_score:
             # return bet without multipliers, profit goes through multipliers
@@ -314,6 +322,7 @@ class BlackjackGame(AbstractGame):
                 f'{self._player.add_coins_and_xp(coins=hand.bet, xp=WIN_XP)}\n',
                 sep='\n',
             )
+            return True
 
         elif hand.score == bot_score:
             self._player.add_coins(hand.bet)
@@ -321,11 +330,13 @@ class BlackjackGame(AbstractGame):
             print(
                 f'{Colors.yellow}🤝 Ничья! Очков поровну ({hand.score} vs {bot_score}). Ставка возвращена.{Colors.reset}\n'
             )
+            return False
 
         else:
             print(
                 f'{Colors.red}🔴 У дилера больше очков ({bot_score}). Ставка сгорела!{Colors.reset}\n'
             )
+            return False
 
     def _apply_bank_interest(self) -> None:
         if self._player.bank_deposit <= 0:

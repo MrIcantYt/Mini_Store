@@ -389,3 +389,39 @@ class TestBlackjack:
 
         assert ctx.daily.contract is not None
         assert ctx.daily.contract.progress == 1
+
+    def test_daily_win_progress(
+        self,
+        feed_input: Callable[..., None],
+        set_blackjack_cards: Callable[..., None],
+        ctx: GameContext,
+    ) -> None:
+        ctx.player.balance = 1000
+        ctx.daily.contract = DailyContract(ContractKind.BLACKJACK_WINS, 1)
+
+        game = BlackjackGame(ctx)
+        set_blackjack_cards([10, 9], [10, 8])
+        feed_input('100', 'н')
+
+        game.play()
+
+        assert ctx.daily.contract is not None
+        assert ctx.daily.contract.progress == 1
+
+    def test_daily_score_progress(
+        self,
+        feed_input: Callable[..., None],
+        set_blackjack_cards: Callable[..., None],
+        ctx: GameContext,
+    ) -> None:
+        ctx.player.balance = 1000
+        ctx.daily.contract = DailyContract(ContractKind.BLACKJACK_SCORE, 1)
+
+        game = BlackjackGame(ctx)
+        set_blackjack_cards([10, 7], [10, 8], draws=(4,))
+        feed_input('100', 'д')
+
+        game.play()
+
+        assert ctx.daily.contract is not None
+        assert ctx.daily.contract.progress == 1

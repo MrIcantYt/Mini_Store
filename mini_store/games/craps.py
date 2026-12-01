@@ -24,6 +24,9 @@ class CrapsGame(AbstractGame):
         if total == 12 and self._ctx.daily.update_contract_progress(ContractKind.CRAPS_SCORE):
             print(f'\n{Colors.green}⭐ КВЕСТ ВЫПОЛНЕН: Вы выбросили заветные 6 и 6!{Colors.reset}')
 
+        if total == 7 and self._ctx.daily.update_contract_progress(ContractKind.CRAPS_SEVEN):
+            print(f'\n{Colors.green}⭐ КВЕСТ ВЫПОЛНЕН: Вы выбросили семёрку!{Colors.reset}')
+
         return total
 
     def play(self):
@@ -79,6 +82,9 @@ class CrapsGame(AbstractGame):
                 f'\n🎉 {Colors.green}Натуральное число ({total})! Вы мгновенно победили дилера!{Colors.reset}'
             )
             print(self._player.add_coins_and_xp(coins=reward_money, xp=reward_xp))
+
+            self._ctx.daily.update_contract_progress(ContractKind.CRAPS_WINS)
+
             print()
             return
 
@@ -121,6 +127,9 @@ class CrapsGame(AbstractGame):
                     f'\n🎉 {Colors.green}Отлично! Вы выбили Точку ({point}) раньше, чем Семёрку! Победа!{Colors.reset}'
                 )
                 print(self._player.add_coins_and_xp(coins=reward_money, xp=reward_xp))
+
+                self._ctx.daily.update_contract_progress(ContractKind.CRAPS_WINS)
+
                 print()
                 return
 
