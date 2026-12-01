@@ -1,134 +1,53 @@
-TRANSLATIONS: dict[str, dict[str, str]] = {
-    'ru': {
-        'main_menu': 'Главное меню',
-        'shop': 'Магазин',
-        'balance': 'Баланс',
-        'welcome': 'Добро пожаловать в "Мини Магазин"',
-        'games': 'Игры',
-        'profile': 'Профиль',
-        'mining': 'Майнинг ферма',
-        'bank': 'Банк',
-        'contracts': 'Контракты Торговца',
-        'reset': 'Сброс',
-        'exit': 'Выход',
-        'choose_menu': 'Выберите пункт меню',
-        'profile_title': 'Профиль игрока',
-        'level': 'Уровень',
-        'experience': 'Опыт',
-        'multipliers': 'Множители',
-        'purchased_items': 'Купленные предметы:',
-        'coins': 'монет',
-        'level_multiplier': 'Множитель уровня',
-        'balance_multiplier': 'Множитель монет',
-        'xp_multiplier': 'Множитель опыта',
-        'empty_backpack': 'Рюкзак пуст. Купите что-нибудь в магазине.',
-        'lucky_amulet': 'Счастливый Амулет',
-        'extra_life': '+1 жизнь',
-        'potion_luck': 'Зелье Удачи',
-        'casino_luck': 'Шанс в казино повышен',
-        'lucky_ticket': 'Счастливый Тикет',
-        'loss_protection': 'Защита от 1 проигрыша',
-        'mining_farm': 'Майнинг-ферма',
-        'level_short': 'лвл',
-        'coffee_boosted': 'Кофе ускорил',
-        'stranger_tasks': 'ЗАДАНИЯ НЕЗНАКОМЦА',
-        'task_1': 'Задание 1',
-        'task_2': 'Задание 2',
-        'task_3': 'Задание 3',
-        'first_steps': 'Первые шаги',
-        'farm_boost': 'Разгон фермы',
-        'lucky_tiktoker': 'Азартный тиктокер',
-        'goal': 'Цель',
-        'collect': 'Накопить',
-        'upgrade_mining': 'Прокачать Майнинг-ферму до',
-        'or_more': 'или выше',
-        'play_slots': 'Сыграть в Игровой Автомат (Слоты)',
-        'times': 'раз',
-        'currently_have': 'У вас сейчас',
-        'your_level': 'Ваш уровень',
-        'progress': 'Прогресс',
-        'task_failed_collect': 'Задание не выполнено. Копи монеты.',
-        'task_failed_mining': 'Задание не выполнено. Улучши ферму в Каталоге до 3 лвл.',
-        'task_in_progress_casino': 'Задание выполняется в казино (Пункт 2 -> Игра 3).',
-        'quest_completed': 'Квест выполнен!',
-        'reward': 'Награда',
-        'new_task_unlocked': 'Открыто новое задание!',
-        'all_tasks_completed': 'Все задания Незнакомца выполнены!',
-        'contracts_finished': 'Контракты закончились. Ты выполнил всё, что я просил. Жди обновлений!',
-        'press_q_exit': 'Нажмите "q" для выхода в меню',
-        'and': 'и',
-        'xp_to_next_level': 'до следующего уровня',
-    },
-    'en': {
-        'main_menu': 'Main menu',
-        'shop': 'Shop',
-        'balance': 'Balance',
-        'welcome': 'Welcome to "Mini Store"',
-        'games': 'Games',
-        'profile': 'Profile',
-        'mining': 'Mining Farm',
-        'bank': 'Bank',
-        'contracts': 'Merchant Contracts',
-        'reset': 'Reset',
-        'exit': 'Exit',
-        'choose_menu': 'Choose a menu option',
-        'profile_title': 'Player Profile',
-        'level': 'Level',
-        'experience': 'Experience',
-        'multipliers': 'Multipliers',
-        'purchased_items': 'Purchased items:',
-        'coins': 'coins',
-        'level_multiplier': 'Level multiplier',
-        'balance_multiplier': 'Coin multiplier',
-        'xp_multiplier': 'XP multiplier',
-        'empty_backpack': 'Backpack is empty. Buy something in the shop.',
-        'lucky_amulet': 'Lucky Amulet',
-        'extra_life': '+1 life',
-        'potion_luck': 'Luck Potion',
-        'casino_luck': 'Casino luck increased',
-        'lucky_ticket': 'Lucky Ticket',
-        'loss_protection': 'Protection from 1 loss',
-        'mining_farm': 'Mining Farm',
-        'level_short': 'lvl',
-        'coffee_boosted': 'Coffee boost active',
-        'stranger_tasks': "STRANGER'S TASKS",
-        'task_1': 'Task 1',
-        'task_2': 'Task 2',
-        'task_3': 'Task 3',
-        'first_steps': 'First Steps',
-        'farm_boost': 'Farm Upgrade',
-        'lucky_tiktoker': 'Lucky TikToker',
-        'goal': 'Goal',
-        'collect': 'Collect',
-        'currently_have': 'You currently have',
-        'your_level': 'Your level',
-        'progress': 'Progress',
-        'task_failed_collect': 'Task not completed. Keep collecting coins.',
-        'task_failed_mining': 'Task not completed. Upgrade your farm to level 3 in the Catalog.',
-        'task_in_progress_casino': 'Complete this task in the casino (Menu 2 -> Game 3).',
-        'quest_completed': 'Quest completed!',
-        'reward': 'Reward',
-        'new_task_unlocked': 'New task unlocked!',
-        'all_tasks_completed': "You've completed all Stranger's tasks!",
-        'contracts_finished': "The contracts are over. You've completed everything I asked. Wait for updates!",
-        'press_q_exit': 'Press "q" to return to the menu',
-        'and': 'and',
-        'xp_to_next_level': 'until next level',
-    },
-}
+import json
+from enum import StrEnum
+from functools import cache
 
-DEFAULT_LANGUAGE = 'ru'
+from mini_store.config import Config
+
+LOCS_DIR = Config.root / 'locs'
 
 
-def get_text(language: str, key: str) -> str:
-    translations = TRANSLATIONS.get(
-        language,
-        TRANSLATIONS[DEFAULT_LANGUAGE],
-    )
+class LanguageEnum(StrEnum):
+    RU = 'ru'
+    EN = 'en'
 
-    default_translations = TRANSLATIONS[DEFAULT_LANGUAGE]
 
-    return translations.get(
-        key,
-        default_translations.get(key, key),
-    )
+DEFAULT_LANGUAGE: LanguageEnum = LanguageEnum.RU
+_current_language: LanguageEnum = DEFAULT_LANGUAGE
+
+
+def resolve_language(language: str | LanguageEnum) -> LanguageEnum:
+    """Return a supported language, falling back to Russian for unknown values."""
+    try:
+        return LanguageEnum(language)
+    except ValueError:
+        return LanguageEnum(DEFAULT_LANGUAGE)
+
+
+def set_language(language: str | LanguageEnum) -> LanguageEnum:
+    """Set the language used by `get_text` when no explicit language is given."""
+    global _current_language
+
+    _current_language = resolve_language(language)
+    return _current_language
+
+
+def get_language() -> LanguageEnum:
+    return _current_language
+
+
+@cache
+def load_locs(language: LanguageEnum) -> dict[str, str]:
+    path = LOCS_DIR / f'{language}.json'
+    with path.open(encoding='utf-8') as f:
+        return json.load(f)
+
+
+def tr(key: str, lang: LanguageEnum | str | None = None) -> str:
+    language = _current_language if lang is None else resolve_language(lang)
+    value = load_locs(language).get(key)
+
+    if value is None and language is not DEFAULT_LANGUAGE:
+        value = load_locs(DEFAULT_LANGUAGE).get(key)
+
+    return value if value is not None else key

@@ -3,13 +3,13 @@ from json import JSONDecodeError
 from typing import Literal
 
 from mini_store.colors import Colors, enable_ansi
-from mini_store.config import CONFIG
+from mini_store.config import Config
 from mini_store.db import JsonDataBase, Save
 from mini_store.exceptions import SignCheckError
 from mini_store.games import *
 from mini_store.models import DailyContext, GameContext, Player
 from mini_store.sections import *
-from mini_store.translations import get_text
+from mini_store.translations import set_language, tr
 from mini_store.utils import *
 
 enable_ansi()
@@ -119,6 +119,7 @@ def init_game() -> GameContext:
     db.init_db()
 
     player = select_or_create_player(db)
+    set_language(player.language)
     cls()
 
     save = db.get_save_by_id(player.id)
@@ -129,30 +130,30 @@ def init_game() -> GameContext:
 
 def main() -> None:
     if '--version' in sys.argv[1:]:
-        print(f'Mini-Store {CONFIG.version}')
+        print(f'Mini-Store {Config.version}')
         return
 
     ctx = init_game()
 
-    if CONFIG.is_debug:
+    if Config.is_debug:
         print(
             f"{Colors.green}You're in debug mode. The save's sign check is disabled.{Colors.reset}\n"
         )
 
     while True:
-        print(f'=== {get_text(ctx.player.language, "welcome")} ===\n')
+        print(f'=== {tr("welcome")} ===\n')
 
         options: list = [
-            Option(get_text(ctx.player.language, 'shop'), shop),
-            Option(get_text(ctx.player.language, 'games'), game),
-            Option(get_text(ctx.player.language, 'profile'), profile),
+            Option(tr('shop'), shop),
+            Option(tr('games'), game),
+            Option(tr('profile'), profile),
             Option('Язык / Language', change_language),
-            Option(get_text(ctx.player.language, 'mining'), mining),
-            Option(get_text(ctx.player.language, 'bank'), bank_menu),
-            Option(get_text(ctx.player.language, 'contracts'), merchant_contracts),
-            Option(get_text(ctx.player.language, 'reset'), reset, color=Colors.red),
+            Option(tr('mining'), mining),
+            Option(tr('bank'), bank_menu),
+            Option(tr('contracts'), merchant_contracts),
+            Option(tr('reset'), reset, color=Colors.red),
             Spacer(),
-            Option(get_text(ctx.player.language, 'exit'), game_exit),
+            Option(tr('exit'), game_exit),
             HiddenOption(666, easter_egg),
         ]
 
@@ -163,11 +164,11 @@ def main() -> None:
                     Option('Промокод', promocode, color=Colors.yellow),
                 ]
             )
-        if CONFIG.is_debug:
+        if Config.is_debug:
             options.extend([Spacer(), Option('Debug menu', debug_menu, color=Colors.green)])
 
         section: SectionFunc | None = ask_option(
-            f'{get_text(ctx.player.language, "choose_menu")}: ',
+            f'{tr("choose_menu")}: ',
             options,
         )
 

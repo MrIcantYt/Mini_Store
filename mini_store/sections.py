@@ -27,7 +27,7 @@ from mini_store.games import *
 from mini_store.keyboard import is_pressed, wait
 from mini_store.models import ContractKind, DailyContext, DailyContract, GameContext
 from mini_store.shop import Shop
-from mini_store.translations import get_text
+from mini_store.translations import LanguageEnum, set_language, tr
 from mini_store.utils import *
 
 PROMO: Final[str] = 'MrIcant'
@@ -66,7 +66,7 @@ def profile(ctx: GameContext) -> None:
     cls()
 
     next_lvl_info = (
-        f' ({get_text(ctx.player.language, "xp_to_next_level")} '
+        f' ({tr("xp_to_next_level")} '
         f'{Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}'
         f'{Colors.reset} XP)\n'
         if ctx.player.lvl < 100
@@ -74,82 +74,70 @@ def profile(ctx: GameContext) -> None:
     )
 
     print(
-        f'\n--- {get_text(ctx.player.language, "profile_title")} ---\n'
-        f'⭐ {get_text(ctx.player.language, "level")}: '
+        f'\n--- {tr("profile_title")} ---\n'
+        f'⭐ {tr("level")}: '
         f'{Colors.yellow}{ctx.player.lvl}{Colors.reset}{next_lvl_info}'
-        f'📈 {get_text(ctx.player.language, "experience")}: '
+        f'📈 {tr("experience")}: '
         f'{Colors.yellow}{fmt(ctx.player.xp)}{Colors.reset} / '
         f'{Colors.yellow}{fmt(ctx.player.lvl * 100)}{Colors.reset} XP\n'
-        f'💰 {get_text(ctx.player.language, "balance")}: '
+        f'💰 {tr("balance")}: '
         f'{Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} '
-        f'{get_text(ctx.player.language, "coins")}'
+        f'{tr("coins")}'
     )
 
     print(
-        f'\n{get_text(ctx.player.language, "multipliers")}:\n'
-        f' - {get_text(ctx.player.language, "level_multiplier")} '
+        f'\n{tr("multipliers")}:\n'
+        f' - {tr("level_multiplier")} '
         f'{Colors.yellow}{ctx.player.level_multiplier:.1f}x{Colors.reset}\n'
-        f' - {get_text(ctx.player.language, "balance_multiplier")} '
+        f' - {tr("balance_multiplier")} '
         f'{Colors.yellow}{ctx.player.balance_multiplier:.1f}x{Colors.reset}\n'
-        f' - {get_text(ctx.player.language, "xp_multiplier")} '
+        f' - {tr("xp_multiplier")} '
         f'{Colors.yellow}{ctx.player.xp_multiplier:.1f}x{Colors.reset}\n'
     )
 
-    print(get_text(ctx.player.language, 'purchased_items'))
+    print(tr('purchased_items'))
 
     items = []
 
     if ctx.player.lucky_amulet:
-        items.append(
-            f' - {get_text(ctx.player.language, "lucky_amulet")} '
-            f'{Colors.green}[{get_text(ctx.player.language, "extra_life")}]{Colors.reset}'
-        )
+        items.append(f' - {tr("lucky_amulet")} {Colors.green}[{tr("extra_life")}]{Colors.reset}')
 
     if ctx.player.potion_luck:
-        items.append(
-            f' - {get_text(ctx.player.language, "potion_luck")} '
-            f'{Colors.green}[{get_text(ctx.player.language, "casino_luck")}]{Colors.reset}'
-        )
+        items.append(f' - {tr("potion_luck")} {Colors.green}[{tr("casino_luck")}]{Colors.reset}')
 
     if ctx.player.lucky_ticket:
         items.append(
-            f' - {get_text(ctx.player.language, "lucky_ticket")} '
-            f'{Colors.green}[{get_text(ctx.player.language, "loss_protection")}]{Colors.reset}'
+            f' - {tr("lucky_ticket")} {Colors.green}[{tr("loss_protection")}]{Colors.reset}'
         )
 
     if ctx.player.mining_lvl > 0:
         msg = (
-            f' - {get_text(ctx.player.language, "mining_farm")}: '
+            f' - {tr("mining_farm")}: '
             f'{Colors.yellow}{ctx.player.mining_lvl} '
-            f'{get_text(ctx.player.language, "level_short")}{Colors.reset}.'
+            f'{tr("level_short")}{Colors.reset}.'
         )
 
         if ctx.player.has_coffee:
-            msg += (
-                f' {Colors.blue}[{get_text(ctx.player.language, "coffee_boosted")}]{Colors.reset}'
-            )
+            msg += f' {Colors.blue}[{tr("coffee_boosted")}]{Colors.reset}'
 
         items.append(msg)
 
     if not items:
-        print(f'{Colors.red}{get_text(ctx.player.language, "empty_backpack")}{Colors.reset}')
+        print(f'{Colors.red}{tr("empty_backpack")}{Colors.reset}')
     else:
         print('\n'.join(items))
 
-    print(f'\n--- 📜 {get_text(ctx.player.language, "stranger_tasks")} ---\n')
+    print(f'\n--- 📜 {tr("stranger_tasks")} ---\n')
 
     if ctx.player.quest_id == 1:
+        print(f'{tr("task_1")}: {Colors.blue}«{tr("first_steps")}»{Colors.reset}')
         print(
-            f'{get_text(ctx.player.language, "task_1")}: '
-            f'{Colors.blue}«{get_text(ctx.player.language, "first_steps")}»{Colors.reset}'
-        )
-        print(
-            f'{get_text(ctx.player.language, "goal")}: '
-            f'{get_text(ctx.player.language, "collect")} '
-            f'{Colors.yellow}500 {get_text(ctx.player.language, "coins")}{Colors.reset}. '
-            f'({get_text(ctx.player.language, "currently_have")}: '
+            f'{tr("goal")}: '
+            f'{tr("collect")} '
+            f'{Colors.yellow}500 {tr("coins")}{Colors.reset}. '
+            f'({tr("currently_have")}: '
             f'{Colors.yellow}{fmt(ctx.player.balance)} '
-            f'{get_text(ctx.player.language, "coins")}{Colors.reset})'
+            f'{tr("coins")}{Colors.reset})'
         )
 
         if ctx.player.balance >= 500:
@@ -157,34 +145,27 @@ def profile(ctx: GameContext) -> None:
 
             print(
                 f'\n{Colors.green}'
-                f'🎉 {get_text(ctx.player.language, "quest_completed")} '
-                f'{get_text(ctx.player.language, "reward")}: +150 XP. '
-                f'{get_text(ctx.player.language, "new_task_unlocked")}'
+                f'🎉 {tr("quest_completed")} '
+                f'{tr("reward")}: +150 XP. '
+                f'{tr("new_task_unlocked")}'
                 f'{Colors.reset}'
             )
 
             ctx.player.add_xp(150)
 
         else:
-            print(
-                f'\n{Colors.red}'
-                f'{get_text(ctx.player.language, "task_failed_collect")}'
-                f'{Colors.reset}'
-            )
+            print(f'\n{Colors.red}{tr("task_failed_collect")}{Colors.reset}')
 
     elif ctx.player.quest_id == 2:
+        print(f'{tr("task_2")}: {Colors.blue}«{tr("farm_boost")}»{Colors.reset}')
         print(
-            f'{get_text(ctx.player.language, "task_2")}: '
-            f'{Colors.blue}«{get_text(ctx.player.language, "farm_boost")}»{Colors.reset}'
-        )
-        print(
-            f'{get_text(ctx.player.language, "goal")}: '
-            f'{get_text(ctx.player.language, "upgrade_mining")} '
-            f'{Colors.yellow}3 {get_text(ctx.player.language, "level_short")}{Colors.reset} '
-            f'{get_text(ctx.player.language, "or_more")}. '
-            f'({get_text(ctx.player.language, "your_level")}: '
+            f'{tr("goal")}: '
+            f'{tr("upgrade_mining")} '
+            f'{Colors.yellow}3 {tr("level_short")}{Colors.reset} '
+            f'{tr("or_more")}. '
+            f'({tr("your_level")}: '
             f'{Colors.yellow}{ctx.player.mining_lvl} '
-            f'{get_text(ctx.player.language, "level_short")}{Colors.reset})'
+            f'{tr("level_short")}{Colors.reset})'
         )
 
         if ctx.player.mining_lvl >= 3:
@@ -192,30 +173,25 @@ def profile(ctx: GameContext) -> None:
 
             print(
                 f'\n{Colors.green}'
-                f'🎉 {get_text(ctx.player.language, "quest_completed")} '
-                f'{get_text(ctx.player.language, "reward")}: +1.000 '
-                f'{get_text(ctx.player.language, "coins")}. '
-                f'{get_text(ctx.player.language, "new_task_unlocked")}'
+                f'🎉 {tr("quest_completed")} '
+                f'{tr("reward")}: +1.000 '
+                f'{tr("coins")}. '
+                f'{tr("new_task_unlocked")}'
                 f'{Colors.reset}'
             )
 
             ctx.player.add_coins(1000)
 
         else:
-            print(
-                f'\n{Colors.red}{get_text(ctx.player.language, "task_failed_mining")}{Colors.reset}'
-            )
+            print(f'\n{Colors.red}{tr("task_failed_mining")}{Colors.reset}')
 
     elif ctx.player.quest_id == 3:
+        print(f'{tr("task_3")}: {Colors.blue}«{tr("lucky_tiktoker")}»{Colors.reset}')
         print(
-            f'{get_text(ctx.player.language, "task_3")}: '
-            f'{Colors.blue}«{get_text(ctx.player.language, "lucky_tiktoker")}»{Colors.reset}'
-        )
-        print(
-            f'{get_text(ctx.player.language, "goal")}: '
-            f'{get_text(ctx.player.language, "play_slots")} '
-            f'{Colors.yellow}5 {get_text(ctx.player.language, "times")}{Colors.reset}. '
-            f'({get_text(ctx.player.language, "progress")}: '
+            f'{tr("goal")}: '
+            f'{tr("play_slots")} '
+            f'{Colors.yellow}5 {tr("times")}{Colors.reset}. '
+            f'({tr("progress")}: '
             f'{Colors.yellow}{ctx.player.quest_progress} / 5{Colors.reset})'
         )
 
@@ -225,31 +201,23 @@ def profile(ctx: GameContext) -> None:
 
             print(
                 f'\n{Colors.green}'
-                f'🎉 {get_text(ctx.player.language, "all_tasks_completed")} '
-                f'{get_text(ctx.player.language, "reward")}: +500 '
-                f'{get_text(ctx.player.language, "coins")} '
-                f'{get_text(ctx.player.language, "and")} +300 XP!'
+                f'🎉 {tr("all_tasks_completed")} '
+                f'{tr("reward")}: +500 '
+                f'{tr("coins")} '
+                f'{tr("and")} +300 XP!'
                 f'{Colors.reset}'
             )
 
             ctx.player.add_coins_and_xp(coins=500, xp=300)
 
         else:
-            print(
-                f'\n{Colors.red}'
-                f'{get_text(ctx.player.language, "task_in_progress_casino")}'
-                f'{Colors.reset}'
-            )
+            print(f'\n{Colors.red}{tr("task_in_progress_casino")}{Colors.reset}')
 
     else:
-        print(
-            f'{Colors.yellow}'
-            f'Незнакомец: {get_text(ctx.player.language, "contracts_finished")}'
-            f'{Colors.reset}'
-        )
+        print(f'{Colors.yellow}Незнакомец: {tr("contracts_finished")}{Colors.reset}')
 
     print('-' * 20)
-    print(f'\n{get_text(ctx.player.language, "press_q_exit")}')
+    print(f'\n{tr("press_q_exit")}')
 
     wait('q')
     cls()
@@ -260,8 +228,8 @@ def change_language(ctx: GameContext) -> None:
 
     print('Выберите язык / Choose language:')
     options = [
-        Option('Русский', 'ru'),
-        Option('English', 'en'),
+        Option('Русский', LanguageEnum.RU),
+        Option('English', LanguageEnum.EN),
     ]
 
     language = ask_option('> ', options, allow_cancel=True)
@@ -270,6 +238,7 @@ def change_language(ctx: GameContext) -> None:
         return
 
     ctx.player.language = language
+    set_language(language)
 
     print('Язык изменён! / Language changed!')
     print('Нажмите "q" для выхода / Press "q" to return to menu')
@@ -336,6 +305,7 @@ def reset(ctx: GameContext) -> None:
     print(f'\nНезнакомец: {Colors.blue_dark}Хорошо! Ваше решение принято.{Colors.reset}\n')
 
     ctx.player = ctx.db.reset_player(ctx.player)
+    set_language(ctx.player.language)
 
     # TODO: when DailyContext will be field of Player, remove this
     ctx.daily = DailyContext()
