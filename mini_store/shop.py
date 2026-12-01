@@ -34,7 +34,7 @@ class Shop:
 
     DISCOUNT_CHANCE: ClassVar[float] = 0.15
     DISCOUNT_RATE: ClassVar[float] = 0.8
-    CASE_DROPS = {
+    CASE_DROPS: ClassVar[dict[int, str]] = {
         1000: 'Вы получили небольшую награду.',
         2000: 'Неплохая находка!',
         3000: 'Отличный выигрыш!',
