@@ -28,6 +28,8 @@ class Converted(NamedTuple):
 @dataclass(slots=True)
 class Player:
     id: int
+    language: str = 'ru'
+    rebirths: int = 0
     _balance: int = 0
     balance_multiplier: int = 1
     xp: int = 0
@@ -42,7 +44,6 @@ class Player:
     lucky_ticket: bool = False
     quest_id: int = 1
     quest_progress: int = 0
-    rebirths: int = 0
     bank_deposit: int = 0
     bank_turns: int = 0
 
@@ -58,8 +59,9 @@ class Player:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> Player:
-        data['_balance'] = data.pop('balance')
-        return cls(**cast(Any, data))
+        player_data = data.copy()
+        player_data['_balance'] = player_data.pop('balance')
+        return cls(**cast(Any, player_data))
 
     @property
     def balance(self) -> int:

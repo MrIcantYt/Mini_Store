@@ -9,6 +9,7 @@ from mini_store.exceptions import SignCheckError
 from mini_store.games import *
 from mini_store.models import DailyContext, GameContext, Player
 from mini_store.sections import *
+from mini_store.translations import get_text
 from mini_store.utils import *
 
 enable_ansi()
@@ -139,18 +140,19 @@ def main() -> None:
         )
 
     while True:
-        print('=== Добро пожаловать в "Мини Магазин" ===\n')
+        print(f'=== {get_text(ctx.player.language, "welcome")} ===\n')
 
         options: list = [
-            Option('Магазин', shop),
-            Option('Игры', game),
-            Option('Профиль', profile),
-            Option('Майнинг ферма', mining),
-            Option('Банк', bank_menu),
-            Option('Контракты Торговца', merchant_contracts),
-            Option('Сброс', reset, color=Colors.red),
+            Option(get_text(ctx.player.language, 'shop'), shop),
+            Option(get_text(ctx.player.language, 'games'), game),
+            Option(get_text(ctx.player.language, 'profile'), profile),
+            Option('Язык / Language', change_language),
+            Option(get_text(ctx.player.language, 'mining'), mining),
+            Option(get_text(ctx.player.language, 'bank'), bank_menu),
+            Option(get_text(ctx.player.language, 'contracts'), merchant_contracts),
+            Option(get_text(ctx.player.language, 'reset'), reset, color=Colors.red),
             Spacer(),
-            Option('Выход', game_exit),
+            Option(get_text(ctx.player.language, 'exit'), game_exit),
             HiddenOption(666, easter_egg),
         ]
 
@@ -164,7 +166,10 @@ def main() -> None:
         if CONFIG.is_debug:
             options.extend([Spacer(), Option('Debug menu', debug_menu, color=Colors.green)])
 
-        section: SectionFunc | None = ask_option('Выберите пункт меню: ', options)
+        section: SectionFunc | None = ask_option(
+            f'{get_text(ctx.player.language, "choose_menu")}: ',
+            options,
+        )
 
         if section is None:
             continue

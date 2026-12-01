@@ -36,7 +36,7 @@ def test_main_menu_shop_buy_and_exit(
 
     monkeypatch.setattr(main_module, 'JsonDataBase', lambda: db)
     monkeypatch.setattr(shop_module.random, 'random', lambda: 0.5)
-    feed_input('1', '1', '3', '1', '8')
+    feed_input('1', '1', '3', '1', '9')
 
     with pytest.raises(SystemExit):
         main()

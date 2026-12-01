@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 import mini_store.shop as shop_module
@@ -29,8 +31,8 @@ class TestCatalog:
 
         shop._catalog = shop._build_catalog()
 
-        assert shop._catalog[0].name == 'Множитель монет 3x'
-        assert shop._catalog[1].name == 'Множитель опыта 4x'
+        assert shop._catalog[0].name == 'Множитель монет (3/5)'
+        assert shop._catalog[1].name == 'Множитель опыта (4/5)'
 
     def test_catalog_is_indexed_by_id(self, shop: Shop) -> None:
         assert shop._catalog_by_id[0].name == next(
@@ -50,6 +52,7 @@ class TestPriceLabels:
 
     def test_discount_label(self, shop: Shop) -> None:
         shop._ctx.daily.discount_item_id = 3
+        shop._ctx.daily.discount_expires_at = datetime.now(UTC) + timedelta(minutes=10)
         label = shop._price_label(shop._catalog_by_id[3])
 
         assert '300' in label
@@ -61,8 +64,24 @@ class TestPriceLabels:
 
     def test_final_price_with_discount(self, shop: Shop) -> None:
         shop._ctx.daily.discount_item_id = 5
+        shop._ctx.daily.discount_expires_at = datetime.now(UTC) + timedelta(minutes=10)
 
         assert shop._final_price(shop._catalog_by_id[5]) == 320
+
+    def test_expired_discount_label_is_not_shown(self, shop: Shop) -> None:
+        shop._ctx.daily.discount_item_id = 3
+        shop._ctx.daily.discount_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+
+        label = shop._price_label(shop._catalog_by_id[3])
+
+        assert 'СКИДКА' not in label
+        assert '300 монет' == label
+
+    def test_expired_discount_is_not_applied(self, shop: Shop) -> None:
+        shop._ctx.daily.discount_item_id = 3
+        shop._ctx.daily.discount_expires_at = datetime.now(UTC) - timedelta(seconds=1)
+
+        assert shop._final_price(shop._catalog_by_id[3]) == 300
 
 
 class TestDiscount:
@@ -81,12 +100,16 @@ class TestDiscount:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         monkeypatch.setattr(shop_module.random, 'random', lambda: 0.1)
-        monkeypatch.setattr(shop_module.random, 'choice', lambda _items: shop._catalog_by_id[7])
+        monkeypatch.setattr(
+            shop_module.random,
+            'choice',
+            lambda items: next(item for item in items if item.id == 3),
+        )
 
         shop._roll_discount()
 
-        assert shop._ctx.daily.discount_item_id == 7
-        assert 'Секретный кейс' in capsys.readouterr().out
+        assert shop._ctx.daily.discount_item_id == 3
+        assert 'Майнинг-ферма' in capsys.readouterr().out
 
 
 class TestBuy:
@@ -177,15 +200,21 @@ class TestBuy:
 
     def test_buy_secret_case(self, shop: Shop, monkeypatch: pytest.MonkeyPatch) -> None:
         shop._player.balance = 10_000
-        monkeypatch.setattr(shop_module.random, 'choice', lambda _items: 3750)
+
+        monkeypatch.setattr(
+            shop_module.random,
+            'choices',
+            lambda **_kwargs: [3000],
+        )
         monkeypatch.setattr(shop_module.time, 'sleep', lambda _seconds: None)
 
         shop._buy(shop._catalog_by_id[7])
 
-        assert shop._player.balance == 11_250
+        assert shop._player.balance == 10_500
 
     def test_discount_is_used_when_buying(self, shop: Shop) -> None:
         shop._player.balance = 1000
+        shop._ctx.daily.discount_expires_at = datetime.now(UTC) + timedelta(minutes=10)
         shop._ctx.daily.discount_item_id = 3
 
         shop._buy(shop._catalog_by_id[3])
@@ -255,6 +284,17 @@ class TestReturn:
         shop._return(shop._catalog_by_id[3])
 
         assert shop._player.mining_lvl == 0
+
+    def test_return_mining_refunds_coffee(self, shop: Shop) -> None:
+        shop._player.mining_lvl = 10
+        shop._player.has_coffee = True
+        shop._catalog = shop._build_catalog()
+
+        shop._return(shop._catalog_by_id[3])
+
+        assert shop._player.mining_lvl == 0
+        assert shop._player.has_coffee is False
+        assert shop._player.balance == 8600
 
     def test_return_mining_not_bought(self, shop: Shop) -> None:
         shop._return(shop._catalog_by_id[3])
@@ -354,12 +394,12 @@ def test_shop_action_values() -> None:
 
 def test_shop_daily_is_used_for_discount(shop: Shop) -> None:
     shop._ctx.daily.discount_item_id = 3
+    shop._ctx.daily.discount_expires_at = datetime.now(UTC) + timedelta(minutes=10)
 
     assert shop._final_price(shop._catalog_by_id[3]) == 240
 
 
 class TestDiscountPersistence:
-    @pytest.mark.xfail(reason='TODO in next update')
     def test_new_shop_does_not_reroll_discount(
         self,
         ctx: GameContext,

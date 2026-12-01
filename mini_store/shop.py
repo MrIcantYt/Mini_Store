@@ -2,6 +2,7 @@ import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from enum import IntEnum
 from functools import cached_property, partial
 from typing import ClassVar
@@ -33,10 +34,11 @@ class Shop:
 
     DISCOUNT_CHANCE: ClassVar[float] = 0.15
     DISCOUNT_RATE: ClassVar[float] = 0.8
-    CASE_DROPS: ClassVar[dict[int, str]] = {
-        1250: f'{Colors.red}Эх, Незнакомец подсунул дешёвку. Повезёт в следующий раз!{Colors.reset}\n',
-        2500: f'{Colors.yellow}Нормально, вернули своё!{Colors.reset}\n',
-        3750: f'{Colors.green}🔥 ЛУЧШИЙ ДРОП! Вы сорвали куш кейса!{Colors.reset}\n',
+    CASE_DROPS = {
+        1000: 'Вы получили небольшую награду.',
+        2000: 'Неплохая находка!',
+        3000: 'Отличный выигрыш!',
+        5000: 'ДЖЕКПОТ! Редчайшая находка!',
     }
 
     def __init__(self, ctx: GameContext) -> None:
@@ -83,32 +85,44 @@ class Shop:
         )
         xp_price = 100 * 2**player.xp_multiplier if player.xp_multiplier < 5 else None
         mining_price = 300 * (player.mining_lvl + 1) if player.mining_lvl < 10 else None
+
+        amulet_status = 'Куплен' if player.lucky_amulet else 'Не куплен'
+        potion_status = 'Куплено' if player.potion_luck else 'Не куплено'
+        ticket_status = 'Куплен' if player.lucky_ticket else 'Не куплен'
+        coffee_status = 'Куплен' if player.has_coffee else 'Не куплен'
+
         catalog = [
             ShopItem(
                 0,
-                f'Множитель монет {player.balance_multiplier}x',
+                f'Множитель монет ({player.balance_multiplier}/5)',
                 balance_price,
                 self._buy_balance_multiplier,
                 partial(self._sell_multiplier, 'balance_multiplier', 'x5 бонус к монетам'),
             ),
             ShopItem(
                 1,
-                f'Множитель опыта {player.xp_multiplier}x',
+                f'Множитель опыта ({player.xp_multiplier}/5)',
                 xp_price,
                 self._buy_xp_multiplier,
                 partial(self._sell_multiplier, 'xp_multiplier', 'x5 бонус к опыту'),
             ),
             ShopItem(
                 2,
-                'Счастливый Амулет',
+                f'Счастливый Амулет ({amulet_status})',
                 300,
                 partial(self._buy_flag, 'lucky_amulet', 'Счастливый Амулет (+1 жизнь)!'),
                 partial(self._sell_flag, 'lucky_amulet', 150, 'Счастливый Амулет'),
             ),
-            ShopItem(3, 'Майнинг-ферма', mining_price, self._buy_mining, self._sell_mining),
+            ShopItem(
+                3,
+                f'Майнинг-ферма (уровень {player.mining_lvl}/10)',
+                mining_price,
+                self._buy_mining,
+                self._sell_mining,
+            ),
             ShopItem(
                 4,
-                'Зелье удачи',
+                f'Зелье удачи ({potion_status})',
                 500,
                 partial(
                     self._buy_flag,
@@ -119,7 +133,7 @@ class Shop:
             ),
             ShopItem(
                 5,
-                'Счастливый тикет',
+                f'Счастливый тикет ({ticket_status})',
                 400,
                 partial(
                     self._buy_flag,
@@ -131,25 +145,93 @@ class Shop:
             ShopItem(7, 'Секретный кейс', 2500, self._buy_secret_case, self._sell_secret_case),
         ]
 
-        if self._player.mining_lvl != 0:
-            catalog.insert(6, ShopItem(6, 'Кофе', 700, self._buy_coffee, self._sell_coffee))
+        if player.mining_lvl != 0:
+            catalog.insert(
+                6,
+                ShopItem(
+                    6,
+                    f'Кофе ({coffee_status})',
+                    700,
+                    self._buy_coffee,
+                    self._sell_coffee,
+                ),
+            )
 
         return catalog
 
     def _roll_discount(self) -> None:
-        self._ctx.daily.discount_item_id = None
+        daily = self._ctx.daily
+        now = datetime.now(UTC)
+
+        # Проверяем существующую скидку.
+        if (daily.discount_item_id is not None and daily.discount_expires_at is not None) and (
+            daily.discount_expires_at > now
+        ):
+            item = next(
+                (
+                    item
+                    for item in self._catalog
+                    if item.id == daily.discount_item_id and self._is_item_available(item)
+                ),
+                None,
+            )
+
+            if item is not None:
+                print(
+                    f'{Colors.purple}✨ У вас действует скидка!{Colors.reset}\n'
+                    f'{Colors.green}{item.name}{Colors.reset}'
+                )
+                return
+
+        # Скидка закончилась или товар больше недоступен.
+        daily.discount_item_id = None
+        daily.discount_expires_at = None
 
         if random.random() >= self.DISCOUNT_CHANCE:
             return
 
-        item = random.choice([item for item in self._catalog if item.price is not None])
-        self._ctx.daily.discount_item_id = item.id
+        available_items = [item for item in self._catalog if self._is_item_available(item)]
+
+        if not available_items:
+            return
+
+        item = random.choice(available_items)
+
+        daily.discount_item_id = item.id
+        daily.discount_expires_at = now + timedelta(minutes=10)
 
         print(
             f'{Colors.purple}✨ Загадочный Незнакомец хитро улыбается вам...{Colors.reset}\n'
-            f'{Colors.yellow}   «Сегодня твой счастливый день, приятель! Устраиваю распродажу!»{Colors.reset}\n'
-            f'🔥 Временная скидка 20% на товар {Colors.green}"{item.name}"{Colors.reset}'
+            f'{Colors.yellow}«Сегодня твой счастливый день, приятель! Устраиваю распродажу!»{Colors.reset}\n'
+            f'🔥 Временная скидка 20% на товар '
+            f'{Colors.green}"{item.name}"{Colors.reset}'
         )
+
+    def _is_item_available(self, item: ShopItem) -> bool:
+        player = self._player
+
+        if item.price is None:
+            return False
+
+        if item.id == 2:
+            return not player.lucky_amulet
+
+        if item.id == 4:
+            return not player.potion_luck
+
+        if item.id == 5:
+            return not player.lucky_ticket
+
+        if item.id == 6:
+            return not player.has_coffee
+
+        if item.id == 7:
+            return False
+
+        if item.id == 3:
+            return player.mining_lvl < 10
+
+        return True
 
     def _choose_item(self) -> ShopItem | None:
         options = [Option(item.name, item) for item in self._catalog]
@@ -172,7 +254,7 @@ class Shop:
         if item.price is None:
             return f'{Colors.red}MAX{Colors.reset} монет'
 
-        if self._ctx.daily.discount_item_id == item.id:
+        if self._has_active_discount(item.id):
             discounted = self._discounted_price(item.price)
             return (
                 f'{Colors.red}{fmt(item.price)}{Colors.reset} -> '
@@ -195,13 +277,22 @@ class Shop:
         if item.price is None:
             return 0
 
-        if self._ctx.daily.discount_item_id == item.id:
+        if self._has_active_discount(item.id):
             return self._discounted_price(item.price)
 
         return item.price
 
     def _discounted_price(self, price: int) -> int:
         return int(price * self.DISCOUNT_RATE)
+
+    def _has_active_discount(self, item_id: int) -> bool:
+        daily = self._ctx.daily
+
+        return (
+            daily.discount_item_id == item_id
+            and daily.discount_expires_at is not None
+            and daily.discount_expires_at > datetime.now(UTC)
+        )
 
     def _return(self, item: ShopItem) -> None:
         item.sell_handler()
@@ -321,9 +412,13 @@ class Shop:
 
         self._player.balance -= price
 
-        win_money = random.choice(list(self.CASE_DROPS.keys()))
+        win_money = random.choices(
+            population=list(self.CASE_DROPS.keys()),
+            weights=(50, 30, 15, 5),
+            k=1,
+        )[0]
 
-        self._player.add_coins(win_money)
+        self._player.add_coins(win_money, apply_multipliers=False)
 
         print(
             f'\n{Colors.green}Успешно! Куплен Секретный кейс за {fmt(price)} монет.{Colors.reset}'
@@ -334,6 +429,7 @@ class Shop:
 
         print(f'и внутри оказывается: {Colors.yellow}{fmt(win_money)} монет{Colors.reset}! 🔓')
         print(self.CASE_DROPS[win_money])
+        print()
 
     def _sell_multiplier(self, attr: str, name: str) -> None:
         if getattr(self._player, attr) != 5:
@@ -342,7 +438,7 @@ class Shop:
 
         setattr(self._player, attr, 1)
 
-        self._player.add_coins(1500)
+        self._player.add_coins(1500, apply_multipliers=False)
 
         print(
             f'\n{Colors.green}Успешно! Вы вернули "{name}"! К вашему балансу было прибавлено 1.500 монет!{Colors.reset}\n'
@@ -355,7 +451,7 @@ class Shop:
 
         setattr(self._player, attr, False)
 
-        self._player.add_coins(refund)
+        self._player.add_coins(refund, apply_multipliers=False)
 
         print(
             f'\n{Colors.green}Успешно! Вы вернули "{name}"! К вашему балансу было прибавлено {fmt(refund)} монет!{Colors.reset}\n'
@@ -364,15 +460,25 @@ class Shop:
     def _sell_mining(self) -> None:
         if self._player.mining_lvl == 10:
             self._player.mining_lvl = 0
-            self._player.add_coins(8250)
+            self._player.add_coins(8250, apply_multipliers=False)
+
+            if self._player.has_coffee:
+                self._player.has_coffee = False
+                self._player.add_coins(350, apply_multipliers=False)
+
+                print(f'\n{Colors.green}Кофе возвращено! Вы получили 350 монет.{Colors.reset}')
 
             print(
-                f'\n{Colors.green}Успешно! Вы вернули "Майнинг-ферму"! К вашему балансу было прибавлено 8.250 монет!{Colors.reset}\n'
+                f'\n{Colors.green}Успешно! Вы вернули "Майнинг-ферму"! '
+                f'К вашему балансу было прибавлено 8.250 монет!{Colors.reset}\n'
             )
 
         elif 0 < self._player.mining_lvl < 10:
             print(
-                f'\nНезнакомец: {Colors.blue}Хех, у тебя ферма всего {Colors.yellow}{self._player.mining_lvl}-го уровня{Colors.blue}. Мелкие долги по свету меня не интересуют. Разгони её до максимума (10 LVL), вот тогда и поговорим о демонтаже!{Colors.reset}'
+                f'\nНезнакомец: {Colors.blue}Хех, у тебя ферма всего '
+                f'{Colors.yellow}{self._player.mining_lvl}-го уровня{Colors.blue}. '
+                f'Мелкие долги по свету меня не интересуют. Разгони её до максимума '
+                f'(10 LVL), вот тогда и поговорим о демонтаже!{Colors.reset}'
             )
 
         else:
@@ -384,7 +490,7 @@ class Shop:
             return
 
         self._player.has_coffee = False
-        self._player.add_coins(350)
+        self._player.add_coins(350, apply_multipliers=False)
 
         print(
             f'\n{Colors.green}Успешно! Вы вернули "Кофе"! К вашему балансу было прибавлено 350 монет!{Colors.reset}\n'

@@ -28,7 +28,7 @@ class TestProfile:
         sections.profile(ctx)
 
         output = capsys.readouterr().out
-        assert 'ПРОФИЛЬ ИГРОКА' in output
+        assert 'Профиль игрока' in output
         assert 'Рюкзак пуст' in output
 
     def test_lists_bought_items(
@@ -124,7 +124,7 @@ class TestMining:
         with pytest.raises(KeyboardInterrupt):
             sections.mining(ctx)
 
-        assert ctx.player.balance == 2
+        assert ctx.player.balance == 6
 
     def test_mining_speed_does_not_crash(
         self,
@@ -139,7 +139,7 @@ class TestMining:
         with pytest.raises(KeyboardInterrupt):
             sections.mining(ctx)
 
-        assert ctx.player.balance == 1
+        assert ctx.player.balance == 3
 
     def test_coffee_sets_half_second_delay(
         self,

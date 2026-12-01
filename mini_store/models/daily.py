@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 
 from mini_store.utils import today
 
@@ -63,6 +63,7 @@ class DailyContract:
 class DailyContext:
     contract: DailyContract | None = None
     discount_item_id: int | None = None
+    discount_expires_at: datetime | None = None
 
     def update_contract_progress(self, kind: ContractKind, amount: int = 1) -> bool:
         """Syntax sugar for:
@@ -79,13 +80,28 @@ class DailyContext:
         return {
             'contract': self.contract.to_dict() if self.contract is not None else None,
             'discount_item_id': self.discount_item_id,
+            'discount_expires_at': (
+                self.discount_expires_at.isoformat()
+                if self.discount_expires_at is not None
+                else None
+            ),
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> DailyContext:
         contract = data.get('contract')
+        expires_at = data.get('discount_expires_at')
+
+        if expires_at is not None:
+            expires_at = datetime.fromisoformat(expires_at)
+
+            if expires_at.tzinfo is None:
+                expires_at = expires_at.replace(tzinfo=UTC)
+            else:
+                expires_at = expires_at.astimezone(UTC)
 
         return cls(
             contract=DailyContract.from_dict(contract) if contract is not None else None,
             discount_item_id=data.get('discount_item_id'),
+            discount_expires_at=expires_at,
         )

@@ -1,6 +1,7 @@
 __all__ = (
     'SectionFunc',
     'bank_menu',
+    'change_language',
     'debug_menu',
     'easter_egg',
     'game',
@@ -26,6 +27,7 @@ from mini_store.games import *
 from mini_store.keyboard import is_pressed, wait
 from mini_store.models import ContractKind, DailyContext, DailyContract, GameContext
 from mini_store.shop import Shop
+from mini_store.translations import get_text
 from mini_store.utils import *
 
 PROMO: Final[str] = 'MrIcant'
@@ -64,96 +66,157 @@ def profile(ctx: GameContext) -> None:
     cls()
 
     next_lvl_info = (
-        f' (до следующего уровня {Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}{Colors.reset} XP)\n'
+        f' ({get_text(ctx.player.language, "xp_to_next_level")} '
+        f'{Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}'
+        f'{Colors.reset} XP)\n'
         if ctx.player.lvl < 100
         else ' (MAX)\n'
     )
 
     print(
-        f'\n--- ПРОФИЛЬ ИГРОКА ---\n⭐ Уровень: {Colors.yellow}{ctx.player.lvl}{Colors.reset}{next_lvl_info}'
-        f'📈 Опыт: {Colors.yellow}{fmt(ctx.player.xp)}{Colors.reset} / '
+        f'\n--- {get_text(ctx.player.language, "profile_title")} ---\n'
+        f'⭐ {get_text(ctx.player.language, "level")}: '
+        f'{Colors.yellow}{ctx.player.lvl}{Colors.reset}{next_lvl_info}'
+        f'📈 {get_text(ctx.player.language, "experience")}: '
+        f'{Colors.yellow}{fmt(ctx.player.xp)}{Colors.reset} / '
         f'{Colors.yellow}{fmt(ctx.player.lvl * 100)}{Colors.reset} XP\n'
-        f'💰 Баланс: {Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} монет'
+        f'💰 {get_text(ctx.player.language, "balance")}: '
+        f'{Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} '
+        f'{get_text(ctx.player.language, "coins")}'
     )
 
     print(
-        '\nМножители:\n'
-        f' - Множитель уровня {Colors.yellow}{ctx.player.level_multiplier:.1f}x{Colors.reset}\n'
-        f' - Множитель монет {Colors.yellow}{ctx.player.balance_multiplier:.1f}x{Colors.reset}\n'
-        f' - Множитель опыта {Colors.yellow}{ctx.player.xp_multiplier:.1f}x{Colors.reset}\n'
+        f'\n{get_text(ctx.player.language, "multipliers")}:\n'
+        f' - {get_text(ctx.player.language, "level_multiplier")} '
+        f'{Colors.yellow}{ctx.player.level_multiplier:.1f}x{Colors.reset}\n'
+        f' - {get_text(ctx.player.language, "balance_multiplier")} '
+        f'{Colors.yellow}{ctx.player.balance_multiplier:.1f}x{Colors.reset}\n'
+        f' - {get_text(ctx.player.language, "xp_multiplier")} '
+        f'{Colors.yellow}{ctx.player.xp_multiplier:.1f}x{Colors.reset}\n'
     )
 
-    print('Купленные предметы:')
+    print(get_text(ctx.player.language, 'purchased_items'))
 
     items = []
 
     if ctx.player.lucky_amulet:
-        items.append(f' - Счастливый Амулет {Colors.green}[+1 жизнь]{Colors.reset}')
+        items.append(
+            f' - {get_text(ctx.player.language, "lucky_amulet")} '
+            f'{Colors.green}[{get_text(ctx.player.language, "extra_life")}]{Colors.reset}'
+        )
+
     if ctx.player.potion_luck:
-        items.append(f' - Зелье Удачи {Colors.green}[Шанс в казино повышен]{Colors.reset}')
+        items.append(
+            f' - {get_text(ctx.player.language, "potion_luck")} '
+            f'{Colors.green}[{get_text(ctx.player.language, "casino_luck")}]{Colors.reset}'
+        )
+
     if ctx.player.lucky_ticket:
-        items.append(f' - Счастливый Тикет {Colors.green}[Защита от 1 проигрыша]{Colors.reset}')
+        items.append(
+            f' - {get_text(ctx.player.language, "lucky_ticket")} '
+            f'{Colors.green}[{get_text(ctx.player.language, "loss_protection")}]{Colors.reset}'
+        )
 
     if ctx.player.mining_lvl > 0:
-        msg = f' - Майнинг-ферма: {Colors.yellow}{ctx.player.mining_lvl} лвл{Colors.reset}.'
+        msg = (
+            f' - {get_text(ctx.player.language, "mining_farm")}: '
+            f'{Colors.yellow}{ctx.player.mining_lvl} '
+            f'{get_text(ctx.player.language, "level_short")}{Colors.reset}.'
+        )
 
         if ctx.player.has_coffee:
-            msg += f' {Colors.blue}[Кофе ускорил]{Colors.reset}'
+            msg += (
+                f' {Colors.blue}[{get_text(ctx.player.language, "coffee_boosted")}]{Colors.reset}'
+            )
 
         items.append(msg)
 
     if not items:
-        print(f'{Colors.red}Рюкзак пуст. Купите что-нибудь в магазине.{Colors.reset}')
+        print(f'{Colors.red}{get_text(ctx.player.language, "empty_backpack")}{Colors.reset}')
     else:
         print('\n'.join(items))
 
-    print('\n--- 📜 ЗАДАНИЯ НЕЗНАКОМЦА ---\n')
+    print(f'\n--- 📜 {get_text(ctx.player.language, "stranger_tasks")} ---\n')
 
-    # Квест 1: Стартовый капитал
     if ctx.player.quest_id == 1:
-        print(f'Задание 1: {Colors.blue}«Первые шаги»{Colors.reset}')
         print(
-            f'Цель: Накопить {Colors.yellow}500 монет{Colors.reset}. (У вас сейчас: {Colors.yellow}{fmt(ctx.player.balance)} монет{Colors.reset})'
+            f'{get_text(ctx.player.language, "task_1")}: '
+            f'{Colors.blue}«{get_text(ctx.player.language, "first_steps")}»{Colors.reset}'
+        )
+        print(
+            f'{get_text(ctx.player.language, "goal")}: '
+            f'{get_text(ctx.player.language, "collect")} '
+            f'{Colors.yellow}500 {get_text(ctx.player.language, "coins")}{Colors.reset}. '
+            f'({get_text(ctx.player.language, "currently_have")}: '
+            f'{Colors.yellow}{fmt(ctx.player.balance)} '
+            f'{get_text(ctx.player.language, "coins")}{Colors.reset})'
         )
 
         if ctx.player.balance >= 500:
             ctx.player.quest_id = 2
 
             print(
-                f'\n{Colors.green}🎉 Квест выполнен! Награда: +150 XP. Открыто новое задание!{Colors.reset}'
+                f'\n{Colors.green}'
+                f'🎉 {get_text(ctx.player.language, "quest_completed")} '
+                f'{get_text(ctx.player.language, "reward")}: +150 XP. '
+                f'{get_text(ctx.player.language, "new_task_unlocked")}'
+                f'{Colors.reset}'
             )
 
             ctx.player.add_xp(150)
 
         else:
-            print(f'\n{Colors.red}Задание не выполнено. Копи монеты.{Colors.reset}')
+            print(
+                f'\n{Colors.red}'
+                f'{get_text(ctx.player.language, "task_failed_collect")}'
+                f'{Colors.reset}'
+            )
 
-    # Квест 2: Прокачка железа
     elif ctx.player.quest_id == 2:
-        print(f'Задание 2: {Colors.blue}«Разгон фермы»{Colors.reset}')
         print(
-            f'Цель: Прокачать Майнинг-ферму до {Colors.yellow}3 уровня{Colors.reset} или выше. (Ваш уровень: {Colors.yellow}{ctx.player.mining_lvl} лвл{Colors.reset})'
+            f'{get_text(ctx.player.language, "task_2")}: '
+            f'{Colors.blue}«{get_text(ctx.player.language, "farm_boost")}»{Colors.reset}'
+        )
+        print(
+            f'{get_text(ctx.player.language, "goal")}: '
+            f'{get_text(ctx.player.language, "upgrade_mining")} '
+            f'{Colors.yellow}3 {get_text(ctx.player.language, "level_short")}{Colors.reset} '
+            f'{get_text(ctx.player.language, "or_more")}. '
+            f'({get_text(ctx.player.language, "your_level")}: '
+            f'{Colors.yellow}{ctx.player.mining_lvl} '
+            f'{get_text(ctx.player.language, "level_short")}{Colors.reset})'
         )
 
         if ctx.player.mining_lvl >= 3:
             ctx.player.quest_id = 3
 
             print(
-                f'\n{Colors.green}🎉 Квест выполнен! Награда: +1.000 монет. Открыто новое задание!{Colors.reset}'
+                f'\n{Colors.green}'
+                f'🎉 {get_text(ctx.player.language, "quest_completed")} '
+                f'{get_text(ctx.player.language, "reward")}: +1.000 '
+                f'{get_text(ctx.player.language, "coins")}. '
+                f'{get_text(ctx.player.language, "new_task_unlocked")}'
+                f'{Colors.reset}'
             )
 
             ctx.player.add_coins(1000)
 
         else:
             print(
-                f'\n{Colors.red}Задание не выполнено. Улучши ферму в Каталоге до 3 лвл.{Colors.reset}'
+                f'\n{Colors.red}{get_text(ctx.player.language, "task_failed_mining")}{Colors.reset}'
             )
 
-    # Квест 3: Испытать удачу в Слотах
     elif ctx.player.quest_id == 3:
-        print(f'Задание 3: {Colors.blue}«Азартный тиктокер»{Colors.reset}')
         print(
-            f'Цель: Сыграть в Игровой Автомат (Слоты) {Colors.yellow}5 раз{Colors.reset}. (Прогресс: {Colors.yellow}{ctx.player.quest_progress} / 5{Colors.reset})'
+            f'{get_text(ctx.player.language, "task_3")}: '
+            f'{Colors.blue}«{get_text(ctx.player.language, "lucky_tiktoker")}»{Colors.reset}'
+        )
+        print(
+            f'{get_text(ctx.player.language, "goal")}: '
+            f'{get_text(ctx.player.language, "play_slots")} '
+            f'{Colors.yellow}5 {get_text(ctx.player.language, "times")}{Colors.reset}. '
+            f'({get_text(ctx.player.language, "progress")}: '
+            f'{Colors.yellow}{ctx.player.quest_progress} / 5{Colors.reset})'
         )
 
         if ctx.player.quest_progress >= 5:
@@ -161,23 +224,56 @@ def profile(ctx: GameContext) -> None:
             ctx.player.quest_progress = 0
 
             print(
-                f'\n{Colors.green}🎉 Все задания Незнакомца выполнены! Награда: +500 монет и +300 XP!{Colors.reset}'
+                f'\n{Colors.green}'
+                f'🎉 {get_text(ctx.player.language, "all_tasks_completed")} '
+                f'{get_text(ctx.player.language, "reward")}: +500 '
+                f'{get_text(ctx.player.language, "coins")} '
+                f'{get_text(ctx.player.language, "and")} +300 XP!'
+                f'{Colors.reset}'
             )
 
             ctx.player.add_coins_and_xp(coins=500, xp=300)
 
         else:
-            print(f'\n{Colors.red}Задание выполняется в казино (Пункт 2 -> Игра 3).{Colors.reset}')
+            print(
+                f'\n{Colors.red}'
+                f'{get_text(ctx.player.language, "task_in_progress_casino")}'
+                f'{Colors.reset}'
+            )
 
     else:
         print(
-            f'{Colors.yellow}Незнакомец: Контракты закончились. Ты выполнил всё, что я просил. Жди обновлений!{Colors.reset}'
+            f'{Colors.yellow}'
+            f'Незнакомец: {get_text(ctx.player.language, "contracts_finished")}'
+            f'{Colors.reset}'
         )
 
-    print('-' * 20, '\n\nНажмите "q" для выхода в меню')
+    print('-' * 20)
+    print(f'\n{get_text(ctx.player.language, "press_q_exit")}')
 
     wait('q')
+    cls()
 
+
+def change_language(ctx: GameContext) -> None:
+    cls()
+
+    print('Выберите язык / Choose language:')
+    options = [
+        Option('Русский', 'ru'),
+        Option('English', 'en'),
+    ]
+
+    language = ask_option('> ', options, allow_cancel=True)
+
+    if language is None:
+        return
+
+    ctx.player.language = language
+
+    print('Язык изменён! / Language changed!')
+    print('Нажмите "q" для выхода / Press "q" to return to menu')
+    wait('q')
     cls()
 
 
@@ -188,7 +284,7 @@ def mining(ctx: GameContext) -> None:
         print(f'\n⛏️ {Colors.green}Майнинг-ферма запущена! [Нажмите Q для выхода]{Colors.reset}\n')
 
         while True:
-            ctx.player.add_coins(1 * ctx.player.mining_lvl)
+            ctx.player.add_coins(3 * ctx.player.mining_lvl)
 
             print(
                 f'Добыча... Ваш баланс: {Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} монет 💰',
@@ -405,7 +501,11 @@ def merchant_contracts(ctx: GameContext):
         today_kind = random.choice(tuple(ContractKind))
         target_value = random.randint(*today_kind.value.progress_range)
 
-        ctx.daily = DailyContext(DailyContract(today_kind, target_value, last_update_date=today))
+        ctx.daily.contract = DailyContract(
+            today_kind,
+            target_value,
+            last_update_date=today,
+        )
 
         print(
             f'{Colors.blue}🛒 Торговец обновил ассортимент контрактов на сегодня!{Colors.reset}\n'
