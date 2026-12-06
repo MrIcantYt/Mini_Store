@@ -209,6 +209,29 @@ class TestSerialization:
 
         assert restored == player
 
+    def test_language_is_preserved(self) -> None:
+        player = Player(id=1, language=player_module.LanguageEnum.EN)
+
+        restored = Player.from_dict(player.to_dict())
+
+        assert restored.language == player_module.LanguageEnum.EN
+
+    def test_old_save_defaults_to_russian(self) -> None:
+        data = Player(id=1).to_dict()
+        data.pop('language')
+
+        restored = Player.from_dict(data)
+
+        assert restored.language == player_module.LanguageEnum.RU
+
+    def test_unknown_language_falls_back_to_russian(self) -> None:
+        data = Player(id=1).to_dict()
+        data['language'] = 'de'
+
+        restored = Player.from_dict(data)
+
+        assert restored.language == player_module.LanguageEnum.RU
+
     def test_from_dict_clamps_negative_balance(
         self, player: Player, capsys: pytest.CaptureFixture[str]
     ) -> None:
