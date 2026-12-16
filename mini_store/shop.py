@@ -9,6 +9,7 @@ from typing import ClassVar
 
 from mini_store.colors import Colors
 from mini_store.models import GameContext, Player
+from mini_store.translations import tr
 from mini_store.utils import Option, ask_confirmation, ask_number, ask_option, cls, fmt
 
 type BuyHandler = Callable[[int], None]
@@ -35,10 +36,10 @@ class Shop:
     DISCOUNT_CHANCE: ClassVar[float] = 0.15
     DISCOUNT_RATE: ClassVar[float] = 0.8
     CASE_DROPS: ClassVar[dict[int, str]] = {
-        1000: 'Вы получили небольшую награду.',
-        2000: 'Неплохая находка!',
-        3000: 'Отличный выигрыш!',
-        5000: 'ДЖЕКПОТ! Редчайшая находка!',
+        1000: 'shop_case_drop_1000',
+        2000: 'shop_case_drop_2000',
+        3000: 'shop_case_drop_3000',
+        5000: 'shop_case_drop_5000',
     }
 
     def __init__(self, ctx: GameContext) -> None:
@@ -56,8 +57,9 @@ class Shop:
         self._roll_discount()
 
         print(
-            f'\n{Colors.blue}🛒 Добро пожаловать в Каталог Незнакомца!{Colors.reset}\n'
-            f'\nВаш баланс: {Colors.yellow}{fmt(self._player.balance)} монет{Colors.reset}.\n'
+            f'\n{Colors.blue}🛒 {tr("shop_welcome")}{Colors.reset}\n'
+            f'\n{tr("shop_balance")}: {Colors.yellow}'
+            f'{fmt(self._player.balance)} {tr("coins")}{Colors.reset}.\n'
         )
 
         item = self._choose_item()
@@ -86,63 +88,65 @@ class Shop:
         xp_price = 100 * 2**player.xp_multiplier if player.xp_multiplier < 5 else None
         mining_price = 300 * (player.mining_lvl + 1) if player.mining_lvl < 10 else None
 
-        amulet_status = 'Куплен' if player.lucky_amulet else 'Не куплен'
-        potion_status = 'Куплено' if player.potion_luck else 'Не куплено'
-        ticket_status = 'Куплен' if player.lucky_ticket else 'Не куплен'
-        coffee_status = 'Куплен' if player.has_coffee else 'Не куплен'
+        amulet_status = tr('shop_purchased') if player.lucky_amulet else tr('shop_not_purchased')
+        potion_status = tr('shop_purchased_f') if player.potion_luck else tr('shop_not_purchased_f')
+        ticket_status = tr('shop_purchased') if player.lucky_ticket else tr('shop_not_purchased')
+        coffee_status = tr('shop_purchased') if player.has_coffee else tr('shop_not_purchased')
 
         catalog = [
             ShopItem(
                 0,
-                f'Множитель монет ({player.balance_multiplier}/5)',
+                f'{tr("shop_buy_multiplier")} ({player.balance_multiplier}/5)',
                 balance_price,
                 self._buy_balance_multiplier,
-                partial(self._sell_multiplier, 'balance_multiplier', 'x5 бонус к монетам'),
+                partial(self._sell_multiplier, 'balance_multiplier', tr('shop_coin_bonus')),
             ),
             ShopItem(
                 1,
-                f'Множитель опыта ({player.xp_multiplier}/5)',
+                f'{tr("shop_xp_multiplier")} ({player.xp_multiplier}/5)',
                 xp_price,
                 self._buy_xp_multiplier,
-                partial(self._sell_multiplier, 'xp_multiplier', 'x5 бонус к опыту'),
+                partial(self._sell_multiplier, 'xp_multiplier', tr('shop_xp_bonus')),
             ),
             ShopItem(
                 2,
-                f'Счастливый Амулет ({amulet_status})',
+                f'{tr("shop_amulet")} ({amulet_status})',
                 300,
-                partial(self._buy_flag, 'lucky_amulet', 'Счастливый Амулет (+1 жизнь)!'),
-                partial(self._sell_flag, 'lucky_amulet', 150, 'Счастливый Амулет'),
+                partial(self._buy_flag, 'lucky_amulet', tr('shop_amulet_description')),
+                partial(self._sell_flag, 'lucky_amulet', 150, tr('shop_amulet_name')),
             ),
             ShopItem(
                 3,
-                f'Майнинг-ферма (уровень {player.mining_lvl}/10)',
+                f'{tr("shop_mining")} ({tr("level")} {player.mining_lvl}/10)',
                 mining_price,
                 self._buy_mining,
                 self._sell_mining,
             ),
             ShopItem(
                 4,
-                f'Зелье удачи ({potion_status})',
+                f'{tr("shop_potion")} ({potion_status})',
                 500,
                 partial(
                     self._buy_flag,
                     'potion_luck',
-                    'Счастливое Зелье (Больше шансов в Казино)!',
+                    tr('shop_potion_description'),
                 ),
-                partial(self._sell_flag, 'potion_luck', 250, 'Зелье Удачи'),
+                partial(self._sell_flag, 'potion_luck', 250, tr('shop_potion_name')),
             ),
             ShopItem(
                 5,
-                f'Счастливый тикет ({ticket_status})',
+                f'{tr("shop_ticket")} ({ticket_status})',
                 400,
                 partial(
                     self._buy_flag,
                     'lucky_ticket',
-                    'Счастливый Тикет (Не вычитается жизнь при первой попытке)!',
+                    tr('shop_ticket_description'),
                 ),
-                partial(self._sell_flag, 'lucky_ticket', 200, 'Счастливый Тикет'),
+                partial(self._sell_flag, 'lucky_ticket', 200, tr('shop_ticket_name')),
             ),
-            ShopItem(7, 'Секретный кейс', 2500, self._buy_secret_case, self._sell_secret_case),
+            ShopItem(
+                7, tr('shop_secret_case'), 2500, self._buy_secret_case, self._sell_secret_case
+            ),
         ]
 
         if player.mining_lvl != 0:
@@ -150,7 +154,7 @@ class Shop:
                 6,
                 ShopItem(
                     6,
-                    f'Кофе ({coffee_status})',
+                    f'{tr("shop_coffee")} ({coffee_status})',
                     700,
                     self._buy_coffee,
                     self._sell_coffee,
@@ -163,7 +167,6 @@ class Shop:
         daily = self._ctx.daily
         now = datetime.now(UTC)
 
-        # Проверяем существующую скидку.
         if (daily.discount_item_id is not None and daily.discount_expires_at is not None) and (
             daily.discount_expires_at > now
         ):
@@ -178,12 +181,11 @@ class Shop:
 
             if item is not None:
                 print(
-                    f'{Colors.purple}✨ У вас действует скидка!{Colors.reset}\n'
+                    f'{Colors.purple}✨ {tr("shop_active_discount")}{Colors.reset}\n'
                     f'{Colors.green}{item.name}{Colors.reset}'
                 )
                 return
 
-        # Скидка закончилась или товар больше недоступен.
         daily.discount_item_id = None
         daily.discount_expires_at = None
 
@@ -201,9 +203,9 @@ class Shop:
         daily.discount_expires_at = now + timedelta(minutes=10)
 
         print(
-            f'{Colors.purple}✨ Загадочный Незнакомец хитро улыбается вам...{Colors.reset}\n'
-            f'{Colors.yellow}«Сегодня твой счастливый день, приятель! Устраиваю распродажу!»{Colors.reset}\n'
-            f'🔥 Временная скидка 20% на товар '
+            f'{Colors.purple}✨ {tr("shop_discount_announcement")}{Colors.reset}\n'
+            f'{Colors.yellow}«{tr("shop_discount_quote")}»{Colors.reset}\n'
+            f'🔥 {tr("shop_discount_label")} '
             f'{Colors.green}"{item.name}"{Colors.reset}'
         )
 
@@ -235,11 +237,11 @@ class Shop:
 
     def _choose_item(self) -> ShopItem | None:
         options = [Option(item.name, item) for item in self._catalog]
-        return ask_option('Выберите товар для действия: ', options, allow_cancel=True)
+        return ask_option(tr('shop_choose_item'), options, allow_cancel=True)
 
     def _choose_action(self) -> ShopAction | None:
         action = ask_number(
-            '\nКупить или вернуть? (1 или 2. 3 Для выхода): ',
+            f'\n{tr("shop_choose_action")}',
             max=2,
             allow_cancel=True,
             cancel_on='3',
@@ -252,23 +254,21 @@ class Shop:
 
     def _price_label(self, item: ShopItem) -> str:
         if item.price is None:
-            return f'{Colors.red}MAX{Colors.reset} монет'
+            return f'{Colors.red}{tr("shop_max_label")}{Colors.reset} {tr("coins")}'
 
         if self._has_active_discount(item.id):
             discounted = self._discounted_price(item.price)
             return (
                 f'{Colors.red}{fmt(item.price)}{Colors.reset} -> '
-                f'{Colors.green}{fmt(discounted)}{Colors.reset} монет '
-                f'{Colors.yellow}% СКИДКА! %{Colors.reset}'
+                f'{Colors.green}{fmt(discounted)}{Colors.reset} {tr("coins")} '
+                f'{Colors.yellow}% {tr("shop_discount_badge")} %{Colors.reset}'
             )
 
-        return f'{fmt(item.price)} монет'
+        return f'{fmt(item.price)} {tr("coins")}'
 
     def _buy(self, item: ShopItem) -> None:
         if item.price is None:
-            print(
-                f'\n{Colors.yellow}Вы уже имеете максимальный уровень прокачки этого улучшения!{Colors.reset}\n'
-            )
+            print(f'\n{Colors.yellow}{tr("shop_max_upgrade")}{Colors.reset}\n')
             return
 
         item.buy_handler(self._final_price(item))
@@ -302,22 +302,27 @@ class Shop:
             return True
 
         print(
-            f'\n{Colors.red}Недостаточно монет! Нужно {fmt(price)} монет, а у вас {fmt(self._player.balance)} монет.{Colors.reset}\n'
+            f'\n{Colors.red}{tr("shop_not_enough_coins")} '
+            f'{fmt(price)} {tr("coins")}, '
+            f'{tr("shop_you_have")} {fmt(self._player.balance)} '
+            f'{tr("coins")}.{Colors.reset}\n'
         )
         return False
 
     def _already_bought(self) -> None:
-        print(f'\n{Colors.yellow}Вы уже купили этот товар!{Colors.reset}\n')
+        print(f'\n{Colors.yellow}{tr("shop_already_bought")}{Colors.reset}\n')
 
     def _not_bought(self, name: str) -> None:
-        print(f'\n{Colors.red}У вас не куплено "{name}"!{Colors.reset}\n')
+        print(f'\n{Colors.red}{tr("shop_not_bought")} "{name}"!{Colors.reset}\n')
 
     def _buy_balance_multiplier(self, price: int) -> None:
         if not self._check_funds(price):
             return
 
         if not ask_confirmation(
-            f'\nУлучшение множителя монет обойдётся вам в {Colors.yellow}{fmt(price)} монет{Colors.reset}. Купить?'
+            f'\n{tr("shop_upgrade_coins")} '
+            f'{Colors.yellow}{fmt(price)} {tr("coins")}{Colors.reset}. '
+            f'{tr("shop_buy_question")}'
         ):
             return
 
@@ -325,7 +330,10 @@ class Shop:
         self._player.balance_multiplier += 1
 
         print(
-            f'\n{Colors.green}Успешно! Списано {fmt(price)} монет. Ваш множитель монет {self._player.balance_multiplier}x{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_success")} '
+            f'{fmt(price)} {tr("coins")}. '
+            f'{tr("shop_your_multiplier")} '
+            f'{self._player.balance_multiplier}x{Colors.reset}\n'
         )
 
     def _buy_xp_multiplier(self, price: int) -> None:
@@ -333,7 +341,9 @@ class Shop:
             return
 
         if not ask_confirmation(
-            f'\nУлучшение множителя опыта обойдётся вам в {Colors.yellow}{fmt(price)} монет{Colors.reset}. Купить?'
+            f'\n{tr("shop_upgrade_xp")} '
+            f'{Colors.yellow}{fmt(price)} {tr("coins")}{Colors.reset}. '
+            f'{tr("shop_buy_question")}'
         ):
             return
 
@@ -341,7 +351,10 @@ class Shop:
         self._player.xp_multiplier += 1
 
         print(
-            f'\n{Colors.green}Успешно! Списано {fmt(price)} монет. Ваш множитель опыта {self._player.xp_multiplier}x{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_success")} '
+            f'{fmt(price)} {tr("coins")}. '
+            f'{tr("shop_your_multiplier")} '
+            f'{self._player.xp_multiplier}x{Colors.reset}\n'
         )
 
     def _buy_flag(self, attr: str, description: str, price: int) -> None:
@@ -357,7 +370,9 @@ class Shop:
         setattr(self._player, attr, True)
 
         print(
-            f'\n{Colors.green}Успешно! Списано {fmt(price)} монет, теперь у вас есть {description}{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_success")} '
+            f'{fmt(price)} {tr("coins")}, '
+            f'{tr("shop_flag_success")} {description}{Colors.reset}\n'
         )
 
     def _buy_mining(self, price: int) -> None:
@@ -368,19 +383,22 @@ class Shop:
         self._player.mining_lvl += 1
 
         next_price = (
-            'MAX прокачка.'
+            tr('shop_max_upgrade_label')
             if self._player.mining_lvl == 10
-            else f'{fmt(300 * (self._player.mining_lvl + 1))} монет.'
+            else f'{fmt(300 * (self._player.mining_lvl + 1))} {tr("coins")}.'
         )
 
         print(
-            f'\n{Colors.green}Успешно! Списано {fmt(price)} монет, теперь у вас есть Майнинг ферма (лвл: {self._player.mining_lvl})!'
-            f'\nСледующая прокачка будет стоить: {next_price}{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_success")} '
+            f'{fmt(price)} {tr("coins")}, '
+            f'{tr("shop_mining")} '
+            f'({tr("level")}: {self._player.mining_lvl})!'
+            f'\n{tr("shop_next_upgrade")} {next_price}{Colors.reset}\n'
         )
 
     def _buy_coffee(self, price: int) -> None:
         if self._player.mining_lvl == 0:
-            self._not_bought('майнинг-ферма')
+            self._not_bought(tr('shop_coffee_no_mining'))
             return
 
         if self._player.has_coffee:
@@ -390,20 +408,18 @@ class Shop:
         if not self._check_funds(price):
             return
 
-        if not ask_confirmation(
-            f'\nНезнакомец: {Colors.blue_dark}Хм... Кофе? Ты уверен? Это не обычный напиток. Его аромат способен разогнать до предела любую электронику... Точно берешь?{Colors.reset}'
-        ):
+        if not ask_confirmation(f'\n{Colors.blue_dark}{tr("shop_coffee_confirm")}{Colors.reset}'):
             return
 
-        print(
-            f'\nНезнакомец: {Colors.blue_dark}Отличный выбор. Твоя Майнинг-ферма скажет тебе спасибо. Работа пойдет в два раза быстрее!{Colors.reset}'
-        )
+        print(f'\n{Colors.blue_dark}{tr("shop_coffee_quote")}{Colors.reset}')
 
         self._player.balance -= price
         self._player.has_coffee = True
 
         print(
-            f'\n{Colors.green}Успешно! Списано {fmt(price)} монет, теперь у вас есть Кофе (Майнинг ускорен)!{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_success")} '
+            f'{fmt(price)} {tr("coins")}, '
+            f'{tr("shop_coffee_success")}{Colors.reset}\n'
         )
 
     def _buy_secret_case(self, price: int) -> None:
@@ -420,15 +436,18 @@ class Shop:
 
         self._player.add_coins(win_money, apply_multipliers=False)
 
-        print(
-            f'\n{Colors.green}Успешно! Куплен Секретный кейс за {fmt(price)} монет.{Colors.reset}'
-        )
-        print('\nВы открываете кейс... ', end='')
+        print(f'\n{Colors.green}{tr("shop_case_purchased").format(price=fmt(price))}{Colors.reset}')
+
+        print(f'\n{tr("shop_case_opening")} ', end='')
 
         time.sleep(1)
 
-        print(f'и внутри оказывается: {Colors.yellow}{fmt(win_money)} монет{Colors.reset}! 🔓')
-        print(self.CASE_DROPS[win_money])
+        print(
+            f'{tr("shop_case_result").format(amount=fmt(win_money))}'
+            f' {Colors.yellow}🔓{Colors.reset}'
+        )
+
+        print(tr(self.CASE_DROPS[win_money]))
         print()
 
     def _sell_multiplier(self, attr: str, name: str) -> None:
@@ -441,7 +460,9 @@ class Shop:
         self._player.add_coins(1500, apply_multipliers=False)
 
         print(
-            f'\n{Colors.green}Успешно! Вы вернули "{name}"! К вашему балансу было прибавлено 1.500 монет!{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_sell_multiplier_success")} "{name}"! '
+            f'{tr("shop_multiplier_refund")} '
+            f'{fmt(1500)} {tr("coins")}!{Colors.reset}\n'
         )
 
     def _sell_flag(self, attr: str, refund: int, name: str) -> None:
@@ -454,7 +475,9 @@ class Shop:
         self._player.add_coins(refund, apply_multipliers=False)
 
         print(
-            f'\n{Colors.green}Успешно! Вы вернули "{name}"! К вашему балансу было прибавлено {fmt(refund)} монет!{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_sell_success")} "{name}"! '
+            f'{tr("shop_refund_added")} {fmt(refund)} '
+            f'{tr("coins")}!{Colors.reset}\n'
         )
 
     def _sell_mining(self) -> None:
@@ -466,35 +489,42 @@ class Shop:
                 self._player.has_coffee = False
                 self._player.add_coins(350, apply_multipliers=False)
 
-                print(f'\n{Colors.green}Кофе возвращено! Вы получили 350 монет.{Colors.reset}')
+                print(
+                    f'\n{Colors.green}{tr("shop_coffee_returned")} 350 {tr("coins")}.{Colors.reset}'
+                )
 
             print(
-                f'\n{Colors.green}Успешно! Вы вернули "Майнинг-ферму"! '
-                f'К вашему балансу было прибавлено 8.250 монет!{Colors.reset}\n'
+                f'\n{Colors.green}{tr("shop_sell_success")} '
+                f'"{tr("shop_mining")}"! '
+                f'{tr("shop_refund_added")} 8.250 {tr("coins")}!'
+                f'{Colors.reset}\n'
             )
 
         elif 0 < self._player.mining_lvl < 10:
             print(
-                f'\nНезнакомец: {Colors.blue}Хех, у тебя ферма всего '
-                f'{Colors.yellow}{self._player.mining_lvl}-го уровня{Colors.blue}. '
-                f'Мелкие долги по свету меня не интересуют. Разгони её до максимума '
-                f'(10 LVL), вот тогда и поговорим о демонтаже!{Colors.reset}'
+                f'\n{tr("shop_mining_partial_level")} '
+                f'{Colors.yellow}{self._player.mining_lvl}'
+                f'{tr("shop_mining_partial_explanation")} '
+                f'(10 LVL), {tr("shop_mining_max_level")}{Colors.reset}'
             )
 
         else:
-            self._not_bought('Майнинг-ферма')
+            self._not_bought(tr('shop_mining'))
 
     def _sell_coffee(self) -> None:
         if not self._player.has_coffee:
-            self._not_bought('Кофе')
+            self._not_bought(tr('shop_coffee'))
             return
 
         self._player.has_coffee = False
         self._player.add_coins(350, apply_multipliers=False)
 
         print(
-            f'\n{Colors.green}Успешно! Вы вернули "Кофе"! К вашему балансу было прибавлено 350 монет!{Colors.reset}\n'
+            f'\n{Colors.green}{tr("shop_sell_success")} '
+            f'"{tr("shop_coffee")}"! '
+            f'{tr("shop_refund_added")} 350 {tr("coins")}!'
+            f'{Colors.reset}\n'
         )
 
     def _sell_secret_case(self) -> None:
-        print(f'\n{Colors.red}Ошибка! Секретный кейс нельзя вернуть!{Colors.reset}\n')
+        print(f'\n{Colors.red}{tr("shop_secret_case_no_refund")}{Colors.reset}\n')
