@@ -3,7 +3,7 @@ from random import randint
 from typing import Any, NamedTuple, cast
 
 from mini_store.colors import Colors
-from mini_store.translations import LanguageEnum, resolve_language
+from mini_store.translations import LanguageEnum, resolve_language, tr
 from mini_store.utils import fmt
 
 MAX_LEVEL = 100
@@ -79,9 +79,9 @@ class Player:
             missing = -value
 
             print(
-                f'{Colors.red}Ошибка! Недостаточно монет: '
-                f'на балансе {fmt(self._balance)}, '
-                f'не хватает {fmt(missing)}.{Colors.reset}'
+                f'{Colors.red}'
+                f'{tr("player_insufficient_coins").format(balance=fmt(self._balance), missing=fmt(missing))}'
+                f'{Colors.reset}'
             )
 
             return
@@ -102,7 +102,10 @@ class Player:
 
         self.balance += final_amount
 
-        return f'💰 Вы получили {Colors.yellow}{fmt(final_amount)}{Colors.reset} монет (У вас {Colors.yellow}{fmt(self.balance)}{Colors.reset} монет на счету)'
+        return tr('player_coins_received').format(
+            amount=f'{Colors.yellow}{fmt(final_amount)}{Colors.reset}',
+            balance=f'{Colors.yellow}{fmt(self.balance)}{Colors.reset}',
+        )
 
     def add_xp(self, amount: int, apply_multipliers: bool = True) -> str:
         multiplier = self.xp_multiplier * self.level_multiplier
@@ -113,7 +116,15 @@ class Player:
         level_msg = self.check_level_up()
         suffix = f'\n{level_msg}' if level_msg else ''
 
-        return f'{suffix}\n📈 Вам начислено {Colors.yellow}{fmt(final_amount)}{Colors.reset} XP (У вас {Colors.yellow}{fmt(self.xp)}{Colors.reset} XP на счету)'
+        return (
+            f'{suffix}\n'
+            f'{
+                tr("player_xp_received").format(
+                    amount=f"{Colors.yellow}{fmt(final_amount)}{Colors.reset}",
+                    xp=f"{Colors.yellow}{fmt(self.xp)}{Colors.reset}",
+                )
+            }'
+        )
 
     def add_coins_and_xp(self, *, coins: int, xp: int) -> str:
         return self.add_xp(xp) + '\n' + self.add_coins(coins)
@@ -133,13 +144,14 @@ class Player:
 
         if self.lvl >= MAX_LEVEL:
             xp_converted, gold = self._convert_xp_to_gold()
+
             return (
-                f'{Colors.yellow}⭐ Вы достигли МАКСИМАЛЬНОГО {MAX_LEVEL} уровня!\n'
-                f'{fmt(xp_converted)} XP были конвертированы в '
-                f'+{fmt(gold)} монет!{Colors.reset}'
+                f'{Colors.yellow}'
+                f'{tr("player_max_level").format(level=MAX_LEVEL, xp=fmt(xp_converted), gold=fmt(gold))}'
+                f'{Colors.reset}'
             )
 
-        return f'{Colors.green}🎉 ПОЗДРАВЛЯЕМ! Вы достигли {self.lvl} уровня! 🎉{Colors.reset}'
+        return f'{Colors.green}{tr("player_level_up").format(level=self.lvl)}{Colors.reset}'
 
     def _convert_xp_to_gold(self) -> Converted:
         if self.xp <= 0:

@@ -38,14 +38,14 @@ type SectionFunc = Callable[[GameContext], None]
 def game(ctx: GameContext) -> None:
     cls()
     game_type: type[AbstractGame] | None = ask_option(
-        'Выберите игру: ',
+        tr('sections_choose_game'),
         [
-            Option('Угадать число', GuessNumberGame),
-            Option('Камень, ножницы, бумага', RockScissorsPaperGame),
-            Option('Игровой автомат (Слоты)', SlotsGame),
-            Option('Блекдежек (21 очко)', BlackjackGame),
-            Option('Колесо Рулетки', RouletteGame),
-            Option('Кости (Craps)', CrapsGame),
+            Option(tr('sections_game_guess_number'), GuessNumberGame),
+            Option(tr('sections_game_rps'), RockScissorsPaperGame),
+            Option(tr('sections_game_slots'), SlotsGame),
+            Option(tr('sections_game_blackjack'), BlackjackGame),
+            Option(tr('sections_game_roulette'), RouletteGame),
+            Option(tr('sections_game_craps'), CrapsGame),
         ],
         allow_cancel=True,
     )
@@ -70,7 +70,7 @@ def profile(ctx: GameContext) -> None:
         f'{Colors.yellow}{fmt(ctx.player.next_lvl_xp_needed - ctx.player.xp)}'
         f'{Colors.reset} XP)\n'
         if ctx.player.lvl < 100
-        else ' (MAX)\n'
+        else f' ({tr("sections_max_level")})\n'
     )
 
     print(
@@ -214,7 +214,7 @@ def profile(ctx: GameContext) -> None:
             print(f'\n{Colors.red}{tr("task_in_progress_casino")}{Colors.reset}')
 
     else:
-        print(f'{Colors.yellow}Незнакомец: {tr("contracts_finished")}{Colors.reset}')
+        print(f'{Colors.yellow}{tr("sections_stranger")}: {tr("contracts_finished")}{Colors.reset}')
 
     print('-' * 20)
     print(f'\n{tr("press_q_exit")}')
@@ -226,7 +226,8 @@ def profile(ctx: GameContext) -> None:
 def change_language(ctx: GameContext) -> None:
     cls()
 
-    print('Выберите язык / Choose language:')
+    print(tr('sections_choose_language'))
+
     options = [
         Option('Русский', LanguageEnum.RU),
         Option('English', LanguageEnum.EN),
@@ -240,8 +241,8 @@ def change_language(ctx: GameContext) -> None:
     ctx.player.language = language
     set_language(language)
 
-    print('Язык изменён! / Language changed!')
-    print('Нажмите "q" для выхода / Press "q" to return to menu')
+    print(tr('sections_language_changed'))
+    print(tr('sections_press_q_return'))
     wait('q')
     cls()
 
@@ -250,59 +251,60 @@ def mining(ctx: GameContext) -> None:
     cls()
 
     if ctx.player.mining_lvl > 0:
-        print(f'\n⛏️ {Colors.green}Майнинг-ферма запущена! [Нажмите Q для выхода]{Colors.reset}\n')
+        print(f'\n⛏️ {Colors.green}{tr("sections_mining_started")}{Colors.reset}\n')
 
         while True:
             ctx.player.add_coins(3 * ctx.player.mining_lvl)
 
             print(
-                f'Добыча... Ваш баланс: {Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} монет 💰',
+                f'{tr("sections_mining_progress")}: '
+                f'{Colors.yellow}{fmt(ctx.player.balance)}'
+                f'{Colors.reset} {tr("coins")} 💰',
                 end='\r',
             )
 
             sleep_time = 0.5 if ctx.player.has_coffee else 1
-
             time.sleep(sleep_time)
 
             if is_pressed('q'):
                 raise KeyboardInterrupt()
 
     else:
-        print(f'\n{Colors.red}Сначала купите ферму в каталоге!{Colors.reset}\n')
+        print(f'\n{Colors.red}{tr("sections_buy_farm_first")}{Colors.reset}\n')
 
 
 def promocode(ctx: GameContext) -> None:
     cls()
-    user_promo = input('\nВведите промокод: ').strip()
+    user_promo = input(f'{tr("sections_enter_promo")}: ').strip()
 
     if user_promo == PROMO:
         ctx.player.promo_used = True
 
         print(
-            f'\n🎉 {Colors.green}Успешно, промокод был активирован!{Colors.reset}'
+            f'\n🎉 {Colors.green}'
+            f'{tr("sections_promo_activated")}'
+            f'{Colors.reset}'
             f'\n{ctx.player.add_coins_and_xp(coins=50, xp=30)}\n'
         )
 
     else:
-        print(f'\n{Colors.red}Промокод не верен! {Colors.reset}\n')
+        print(f'\n{Colors.red}{tr("sections_promo_invalid")}{Colors.reset}\n')
 
 
 def game_exit(ctx: GameContext) -> None:
     ctx.db.upsert_save(Save(player=ctx.player, daily=ctx.daily))
 
-    print('\nПрогресс сохранен! Прощайте, удачи вам! \n')
+    print(f'\n{tr("sections_progress_saved")}\n')
 
     sys.exit()
 
 
 def reset(ctx: GameContext) -> None:
-    if not ask_confirmation(
-        f'\nНезнакомец: {Colors.blue_dark}Вы уверенны, что хотите сбросить весь свой прогресс?{Colors.reset}\n'
-    ):
+    if not ask_confirmation(f'\n{tr("sections_reset_confirmation")}\n'):
         return
 
     cls()
-    print(f'\nНезнакомец: {Colors.blue_dark}Хорошо! Ваше решение принято.{Colors.reset}\n')
+    print(f'\n{tr("sections_reset_accepted")}\n')
 
     ctx.player = ctx.db.reset_player(ctx.player)
     set_language(ctx.player.language)
@@ -316,27 +318,29 @@ def easter_egg(ctx: GameContext) -> None:
 
     if not ctx.player.secret_used:
         print(
-            f'\n{Colors.green}Успешно! Вы нашли пасхалку!{Colors.reset}\n'
+            f'\n{Colors.green}'
+            f'{tr("sections_easter_found")}'
+            f'{Colors.reset}\n'
             f'\n{ctx.player.add_coins(100)}\n'
         )
 
         ctx.player.secret_used = True
 
     else:
-        print(f'\n{Colors.red}Ошибка 666! Вы уже нашли пасхалку!{Colors.reset}\n')
+        print(f'\n{Colors.red}{tr("sections_easter_already_found")}{Colors.reset}\n')
 
 
 def debug_menu(ctx: GameContext) -> None:
     cls()
 
-    print('=== Debug menu ===\n')
+    print(f'=== {tr("sections_debug_menu")} ===\n')
 
     action_choose = ask_option(
-        'Выберите действие: ',
+        tr('sections_choose_action'),
         [
-            Option('Добавить монет', 1),
-            Option('Добавить опыта', 2),
-            Option('Установить уровень', 3),
+            Option(tr('sections_add_coins'), 1),
+            Option(tr('sections_add_xp'), 2),
+            Option(tr('sections_set_level'), 3),
         ],
         allow_cancel=True,
     )
@@ -348,7 +352,7 @@ def debug_menu(ctx: GameContext) -> None:
 
     match action_choose:
         case 1:
-            amount = ask_number('Сколько монет добавить: ')
+            amount = ask_number(tr('sections_how_many_coins'))
 
             if amount is None:
                 return
@@ -356,7 +360,7 @@ def debug_menu(ctx: GameContext) -> None:
             print(ctx.player.add_coins(amount, False))
 
         case 2:
-            amount = ask_number('Сколько опыта добавить: ')
+            amount = ask_number(tr('sections_how_much_xp'))
 
             if amount is None:
                 return
@@ -364,7 +368,7 @@ def debug_menu(ctx: GameContext) -> None:
             print(ctx.player.add_xp(amount, False))
 
         case 3:
-            level: int | None = ask_number('Какой уровень установить: ')
+            level: int | None = ask_number(tr('sections_which_level'))
 
             if level is None:
                 return
@@ -372,33 +376,40 @@ def debug_menu(ctx: GameContext) -> None:
             set_lvl = min(level, 100)
             ctx.player.lvl = set_lvl
 
-            print(f'Был установлен {set_lvl} уровень.')
+            print(tr('sections_level_set').format(level=set_lvl))
 
 
 def bank_menu(ctx: GameContext) -> None:
     cls()
 
-    print(f'\n{Colors.blue}=== 🏦 Инвестиции Незнакомца ==={Colors.reset}')
+    print(f'\n{Colors.blue}=== 🏦 {tr("sections_bank_title")} ==={Colors.reset}')
+
     print(
-        f'\n{Colors.yellow}Правила{Colors.reset}: Сложный процент ({Colors.yellow}+10%{Colors.reset}) начисляется каждые 3 сыгранных раунда в Блекджек.'
+        f'\n{Colors.yellow}{tr("sections_bank_rules")}{Colors.reset}: '
+        f'{tr("sections_bank_interest")} '
+        f'{Colors.yellow}+10%{Colors.reset} '
+        f'{tr("sections_bank_every_three_rounds")}'
     )
 
     if ctx.player.bank_deposit > 0:
         print(
-            f'\nВаш текущий вклад: {Colors.yellow}{fmt(ctx.player.bank_deposit)}{Colors.reset} монет.'
+            f'\n{tr("sections_current_deposit")}: '
+            f'{Colors.yellow}{fmt(ctx.player.bank_deposit)}'
+            f'{Colors.reset} {tr("coins")}.'
         )
-
     else:
-        print('\nУ вас пока нет активных вкладов.')
+        print(f'\n{tr("sections_no_deposits")}')
 
     action = ask_option(
-        'Выберите действие: ',
+        tr('sections_choose_action'),
         [
             Option(
-                f'Положить монеты на депозит (Ваш баланс: {Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} монет)',
+                tr('sections_deposit_coins').format(
+                    balance=f'{Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} {tr("coins")}'
+                ),
                 1,
             ),
-            Option('Снять все деньги с депозита', 2),
+            Option(tr('sections_withdraw_deposit'), 2),
         ],
         allow_cancel=True,
         cancel_on='3',
@@ -411,7 +422,7 @@ def bank_menu(ctx: GameContext) -> None:
     match action:
         case 1:
             try:
-                dep_input = input("\nВведите сумму для вклада или 'all'/'все': ").strip().lower()
+                dep_input = input(f'\n{tr("sections_enter_deposit_amount")}').strip().lower()
 
                 if dep_input in ('all', 'все'):
                     dep_amount = ctx.player.balance
@@ -423,13 +434,15 @@ def bank_menu(ctx: GameContext) -> None:
                     ctx.player.bank_deposit += dep_amount
 
                     print(
-                        f'\n{Colors.green}✅ Вы успешно инвестировали {fmt(dep_amount)} монет!{Colors.reset}\n'
+                        f'\n{Colors.green}✅ '
+                        f'{tr("sections_deposit_success").format(amount=fmt(dep_amount))}'
+                        f'{Colors.reset}\n'
                     )
                 else:
-                    print(f'\n{Colors.red}Ошибка! Некорректная сумма.{Colors.reset}\n')
+                    print(f'\n{Colors.red}{tr("sections_invalid_amount")}{Colors.reset}\n')
 
             except ValueError:
-                print(f'\n{Colors.red}Ошибка ввода.{Colors.reset}\n')
+                print(f'\n{Colors.red}{tr("sections_input_error")}{Colors.reset}\n')
 
         case 2:
             if ctx.player.bank_deposit > 0:
@@ -440,28 +453,29 @@ def bank_menu(ctx: GameContext) -> None:
                 ctx.player.bank_turns = 0
 
                 print(
-                    f'\n{Colors.green}💰 Вы сняли весь свой вклад: {fmt(withdrawn)} монет!{Colors.reset}\n'
+                    f'\n{Colors.green}💰 '
+                    f'{tr("sections_withdraw_success").format(amount=fmt(withdrawn))}'
+                    f'{Colors.reset}\n'
                 )
 
             else:
-                print(f'\n{Colors.red}У вас нет денег на депозите!{Colors.reset}\n')
+                print(f'\n{Colors.red}{tr("sections_no_money_to_withdraw")}{Colors.reset}\n')
 
 
 def _time_until_midnight(now: datetime) -> str:
-    """Return formated time to midnight."""
+    """Return formatted time to midnight."""
     midnight = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     time_left = midnight - now
     hours, remainder = divmod(int(time_left.total_seconds()), 3600)
     minutes, _ = divmod(remainder, 60)
 
-    return f'{hours:2d}ч {minutes:02d}м'
+    return tr('sections_time_left').format(hours=hours, minutes=minutes)
 
 
 def merchant_contracts(ctx: GameContext):
-
     cls()
 
-    print(f'\n {Colors.yellow}== 📅 Ежедневные Контракты Торговца =={Colors.reset}\n')
+    print(f'\n{Colors.yellow}== 📅 {tr("sections_daily_contracts")} =={Colors.reset}\n')
 
     now = datetime.now().astimezone()
     today = now.date()
@@ -477,44 +491,51 @@ def merchant_contracts(ctx: GameContext):
             last_update_date=today,
         )
 
-        print(
-            f'{Colors.blue}🛒 Торговец обновил ассортимент контрактов на сегодня!{Colors.reset}\n'
-        )
+        print(f'{Colors.blue}🛒 {tr("sections_contracts_updated")}{Colors.reset}\n')
 
     contract = ctx.daily.contract
     assert contract is not None
 
-    print(f'🕒 Время до обновления контракта: {Colors.red}{timer_str}{Colors.reset}')
-    print(f'📜 Задание: {Colors.yellow}{contract.text}{Colors.reset}')
+    print(f'🕒 {tr("sections_time_until_update")}: {Colors.red}{timer_str}{Colors.reset}')
+    print(f'📜 {tr("sections_task")}: {Colors.yellow}{contract.text}{Colors.reset}')
 
     if contract.completed:
         print(
-            f'📊 Прогресс: [{Colors.green}ВЫПОЛНЕНО{Colors.reset}] ({contract.progress}/{contract.target})'
+            f'📊 {tr("sections_progress")}: '
+            f'[{Colors.green}{tr("sections_completed")}{Colors.reset}] '
+            f'({contract.progress}/{contract.target})'
         )
-        print('🎉 Вы уже забрали награду за этот контракт!')
+        print(tr('sections_contract_reward_claimed'))
 
     else:
-        print(f'📊 Прогресс: {Colors.blue}{contract.progress}/{contract.target}{Colors.reset}')
         print(
-            f'💰 Награда за выполнение: {Colors.yellow}{fmt(contract.reward)}{Colors.reset} монет'
+            f'📊 {tr("sections_progress")}: '
+            f'{Colors.blue}{contract.progress}/{contract.target}'
+            f'{Colors.reset}'
+        )
+        print(
+            f'💰 {tr("sections_contract_reward")}: '
+            f'{Colors.yellow}{fmt(contract.reward)}'
+            f'{Colors.reset} {tr("coins")}'
         )
 
         if contract.progress >= contract.target:
-            print(f'\n{Colors.green}⭐ Контракт выполнен! Торговец готов заплатить. {Colors.reset}')
+            print(f'\n{Colors.green}⭐ {tr("sections_contract_completed")}{Colors.reset}')
 
-            if ask_confirmation('\nЗабрать награду?'):
+            if ask_confirmation(tr('sections_claim_reward')):
                 ctx.player.add_coins(contract.reward)
                 contract.completed = True
 
                 print(
-                    f'\n💰 {Colors.green}Вы получили {fmt(contract.reward)} монет от Торговца!{Colors.reset}'
+                    f'\n💰 {Colors.green}'
+                    f'{tr("sections_contract_received").format(amount=fmt(contract.reward))}'
+                    f'{Colors.reset}'
                 )
 
         else:
-            print('\nВозвращайтесь за наградой, когда выполните условия контракта.')
+            print(f'\n{tr("sections_return_when_completed")}')
 
-    input('\nНажмите Enter, чтобы вернуться в меню...')
+    input(f'\n{tr("sections_press_enter_return")}')
 
     print()
-
     cls()

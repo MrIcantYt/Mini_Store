@@ -505,7 +505,7 @@ class Shop:
                 f'\n{tr("shop_mining_partial_level")} '
                 f'{Colors.yellow}{self._player.mining_lvl}'
                 f'{tr("shop_mining_partial_explanation")} '
-                f'(10 LVL), {tr("shop_mining_max_level")}{Colors.reset}'
+                f'(10 {tr("level_short")}), {tr("shop_mining_max_level")}{Colors.reset}'
             )
 
         else:

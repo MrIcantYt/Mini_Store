@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import NamedTuple
 
+from mini_store.translations import tr
+
 
 class ProgressRange(NamedTuple):
     min: int
@@ -10,68 +12,72 @@ class ProgressRange(NamedTuple):
 
 @dataclass(frozen=True, slots=True)
 class Contract:
-    text: str
+    text_key: str
     progress_range: ProgressRange
     reward_base: int
 
+    @property
+    def text(self) -> str:
+        return tr(self.text_key)
+
 
 class ContractKind(Enum):
-    # Blackjack — старые
+    # Blackjack - старые
     BLACKJACK_ROUNDS = Contract(
-        'Сыграть {target} раундов в Блекджек',
+        'contract_blackjack_rounds',
         ProgressRange(3, 7),
         150,
     )
     BLACKJACK_SCORE = Contract(
-        'Набрать ровно 21 очко {target} раз(а)',
+        'contract_blackjack_score',
         ProgressRange(1, 2),
         300,
     )
     ONCE_SPLIT = Contract(
-        'Разделить карты (Сплит) хотя бы {target} раз',
+        'contract_once_split',
         ProgressRange(1, 1),
         250,
     )
 
-    # Craps — старый
+    # Craps - старый
     CRAPS_SCORE = Contract(
-        'Выбить сумму 12 в Костях (6 и 6) {target} раз(а)',
+        'contract_craps_score',
         ProgressRange(1, 1),
         500,
     )
 
-    # Blackjack — новое
+    # Blackjack - новое
     BLACKJACK_WINS = Contract(
-        'Выиграть {target} раундов в Блекджек',
+        'contract_blackjack_wins',
         ProgressRange(2, 4),
         200,
     )
 
-    # Craps — новые
+    # Craps - новые
     CRAPS_SEVEN = Contract(
-        'Выбросить сумму 7 в Костях {target} раз(а)',
+        'contract_craps_seven',
         ProgressRange(1, 3),
         200,
     )
     CRAPS_WINS = Contract(
-        'Выиграть {target} раундов в Костях',
+        'contract_craps_wins',
         ProgressRange(1, 3),
         250,
     )
 
-    # Guess Number — новые
+    # Guess Number - новые
     GUESS_NUMBER_WINS = Contract(
-        'Угадать число {target} раз(а)',
+        'contract_guess_number_wins',
         ProgressRange(2, 4),
         200,
     )
     GUESS_NUMBER_FAST = Contract(
-        'Угадать число за 3 попытки или меньше',
+        'contract_guess_number_fast',
         ProgressRange(1, 1),
         350,
     )
     GUESS_NUMBER_HARD = Contract(
-        'Победить {target} раз(а) на сложной сложности',
+        'contract_guess_number_hard',
         ProgressRange(1, 1),
         400,
     )

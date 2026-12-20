@@ -444,7 +444,7 @@ class TestMerchantContracts:
 
         contract = ctx.daily.contract
         assert contract is not None
-        assert contract.text == 'Сыграть 5 раундов в Блекджек'
+        assert contract.text == 'Сыграть 5 раундов в Блэкджек'
         assert contract.target == 5
         assert contract.progress == 0
         assert contract.reward == 750

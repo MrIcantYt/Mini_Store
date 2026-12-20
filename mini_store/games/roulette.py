@@ -2,20 +2,24 @@ import random
 import time
 
 from mini_store.colors import Colors
-from mini_store.utils import *
+from mini_store.translations import get_language, tr
+from mini_store.utils import cls, fmt
+from mini_store.utils.ask_functions import Option, ask_option
 
 from .abstract import AbstractGame
 
 
 class RouletteGame(AbstractGame):
-    def play(self):
+    def play(self) -> None:
         cls()
 
-        print(f'\n {Colors.yellow}== Игра: Рулетка Казино =={Colors.reset}\n')
+        print(f'{Colors.yellow}{tr("roulette_title")}{Colors.reset}\n')
 
         user_input = (
             input(
-                f"Введите вашу ставку или 'all'/'все' (Ваш баланс: {Colors.yellow}{fmt(self._player.balance)}{Colors.reset} монет): "
+                tr('roulette_bet_prompt').format(
+                    balance=f'{Colors.yellow}{fmt(self._player.balance)}{Colors.reset}'
+                )
             )
             .strip()
             .lower()
@@ -23,42 +27,55 @@ class RouletteGame(AbstractGame):
 
         print()
 
-        if user_input == 'all' or user_input == 'все':
+        if user_input == ('все' if get_language() == 'ru' else 'all'):
             bet = self._player.balance
 
-        else:
-            if not user_input.isdigit():
-                print(
-                    f"{Colors.red}Ошибка! Введите корректное число или слово 'all'/'все'.{Colors.reset}\n"
-                )
-                return
+        elif not user_input.isdigit():
+            cls()
+            print(f'{Colors.red}{tr("roulette_invalid_bet")}{Colors.reset}\n')
+            return
 
+        else:
             bet = int(user_input)
 
         if bet <= 0:
-            print(
-                f'{Colors.red}Ошибка! Ставка {fmt(bet)} монет невозможна! Нельзя играть на 0 или меньше.{Colors.reset}\n'
-            )
+            cls()
+            print(f'{Colors.red}{tr("roulette_invalid_amount")}{Colors.reset}\n')
             return
 
-        elif bet > self._player.balance:
-            print(
-                f'\n{Colors.red}Ошибка! Нельзя вводить ставку больше своего баланса!{Colors.reset}'
-            )
+        if bet > self._player.balance:
+            cls()
+            print(f'{Colors.red}{tr("roulette_insufficient_balance")}{Colors.reset}')
             return
 
         bet_option = ask_option(
-            'Выберите тип ставки: ',
+            tr('roulette_choose_bet'),
             [
-                Option(f'На {Colors.red}Красное{Colors.reset} (Выигрыш x2)', 'красное'),
-                Option('На Чёрное (Выигрыш x2)', 'черное'),
-                Option(f'На {Colors.green}Зеро (0){Colors.reset} (Выигрыш x35!)', 'зеро'),
+                Option(
+                    f'{Colors.red}{tr("roulette_bet_red")}{Colors.reset}',
+                    'красное',
+                ),
+                Option(tr('roulette_bet_black'), 'черное'),
+                Option(
+                    f'{Colors.green}{tr("roulette_bet_zero")}{Colors.reset}',
+                    'зеро',
+                ),
             ],
         )
 
+        if bet_option is None:
+            return
+
+        bet_option = {
+            'красное': 'red',
+            'черное': 'black',
+            'чёрное': 'black',
+            'зеро': 'zero',
+        }.get(bet_option, bet_option)
+
         self._player.balance -= bet
 
-        print('\n| 🎰 СТАВКА ПРИНЯТА. КОЛЕСО РУЛЕТКИ ЗАПУЩЕНО... |')
+        print(f'\n{tr("roulette_bet_accepted")}')
         time.sleep(0.5)
         print(' [ . ]', end='', flush=True)
         time.sleep(0.5)
@@ -69,54 +86,45 @@ class RouletteGame(AbstractGame):
 
         wheel_result = random.randint(0, 36)
 
-        if self._player.potion_luck and bet_option in ['красное', 'черное']:
-            if random.randint(1, 100) <= 35:
-                winning_color = bet_option
-                wheel_result = 2 if winning_color == 'красное' else 1
-
-            else:
-                if wheel_result == 0:
-                    winning_color = 'зеро'
-
-                else:
-                    winning_color = 'красное' if wheel_result % 2 == 0 else 'черное'
-
+        if (
+            self._player.potion_luck
+            and bet_option in ('red', 'black')
+            and random.randint(1, 100) <= 35
+        ):
+            winning_color = bet_option
+            wheel_result = 2 if winning_color == 'red' else 1
+        elif wheel_result == 0:
+            winning_color = 'zero'
+        elif wheel_result % 2 == 0:
+            winning_color = 'red'
         else:
-            if wheel_result == 0:
-                winning_color = 'зеро'
+            winning_color = 'black'
 
-            else:
-                winning_color = 'красное' if wheel_result % 2 == 0 else 'черное'
+        color_data = {
+            'zero': (tr('roulette_zero'), Colors.green),
+            'red': (tr('roulette_red'), Colors.red),
+            'black': (tr('roulette_black'), Colors.reset),
+        }
 
-        if winning_color == 'зеро':
-            print(f'Выпало: {Colors.green}[ {wheel_result} ЗЕРО ]{Colors.reset} 🟢')
-        elif winning_color == 'красное':
-            print(f'Выпало: {Colors.red}[ {wheel_result} КРАСНОЕ ]{Colors.reset} 🔴')
-        else:
-            print(f'Выпало: [ {wheel_result} ЧЁРНОЕ ] ⚫')
+        color_name, color = color_data[winning_color]
+
+        print(
+            f'{tr("roulette_landed")}: {color}[ {wheel_result} {color_name.upper()} ]{Colors.reset}'
+        )
 
         time.sleep(0.4)
 
         if bet_option == winning_color:
-            if bet_option == 'зеро':
-                mult = 35
+            if bet_option == 'zero':
+                multiplier = 35
                 reward_xp = 250
-
-                print(f'\n{Colors.green}🔥 НЕВЕРОЯТНО! ВЫ СОРВАЛИ КУШ НА ЗЕРО!!! 🔥{Colors.reset}')
-
+                print(f'\n{Colors.green}{tr("roulette_jackpot")}{Colors.reset}')
             else:
-                mult = 2
+                multiplier = 2
                 reward_xp = 30
+                print(f'\n{Colors.green}{tr("roulette_win_message")}{Colors.reset}')
 
-                print(f'\n{Colors.green}🎉 Победа! Ваша ставка сыграла!{Colors.reset}')
-
-            reward_coins = int(bet * mult)
-
+            reward_coins = int(bet * multiplier)
             print(f'{self._player.add_coins_and_xp(coins=reward_coins, xp=reward_xp)}\n')
-
         else:
-            print(
-                f'\n{Colors.red}🔴 Увы, ставка не сыграла. Незнакомец забирает монеты!{Colors.reset}\n'
-            )
-
-        return
+            print(f'\n{Colors.red}{tr("roulette_lose")}{Colors.reset}\n')

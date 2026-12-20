@@ -18,25 +18,23 @@ enable_ansi()
 def _delete_save(db: JsonDataBase, players: list[Player]) -> list[Player]:
     """Удаляет выбранное сохранение и возвращает оставшиеся."""
     cls()
-    print('=== УДАЛЕНИЕ СОХРАНЕНИЯ ===\n')
+    print(f'=== {tr("save_delete_title")} ===\n')
 
-    options: list = [Option(f'Сохранение #{p.id}', p) for p in players]
-    options.extend([Spacer(), Option('Отмена', 'CANCEL')])
+    options: list = [Option(tr('save_option').format(id=p.id), p) for p in players]
+    options.extend([Spacer(), Option(tr('save_cancel'), 'CANCEL')])
 
-    choice: Player | None | Literal['CANCEL'] = ask_option(
-        'Выберите сохранение для удаления: ', options
-    )
+    choice: Player | None | Literal['CANCEL'] = ask_option(tr('save_delete_prompt'), options)
 
     if not isinstance(choice, Player):
         return players
 
-    if not ask_confirmation(f'\nВы уверены, что хотите удалить сохранение #{choice.id}?'):
-        print(f'\n{Colors.yellow}Удаление отменено.{Colors.reset}\n')
+    if not ask_confirmation(f'\n{tr("save_delete_confirm").format(id=choice.id)}'):
+        print(f'\n{Colors.yellow}{tr("save_delete_cancelled")}{Colors.reset}\n')
         return players
 
     db.delete_save(choice.id)
 
-    print(f'\n{Colors.green}Сохранение #{choice.id} удалено.{Colors.reset}\n')
+    print(f'\n{Colors.green}{tr("save_deleted").format(id=choice.id)}{Colors.reset}\n')
 
     return [player for player in players if player.id != choice.id]
 
@@ -45,20 +43,26 @@ def select_or_create_player(db: JsonDataBase) -> Player:
     """Выбирает существующее сохранение или создаёт новое."""
     try:
         players = db.get_players()
-    except (FileNotFoundError, SignCheckError, ValueError, JSONDecodeError, TypeError) as e:
+
+    except (
+        FileNotFoundError,
+        SignCheckError,
+        ValueError,
+        JSONDecodeError,
+        TypeError,
+    ) as e:
         if isinstance(e, FileNotFoundError):
-            print(
-                f'\n{Colors.red}Файл сохранения не был найден. Было создано новое.{Colors.reset}\n'
-            )
+            print(f'\n{Colors.red}{tr("save_file_missing")}{Colors.reset}\n')
+
         elif isinstance(e, (JSONDecodeError, ValueError, TypeError)):
-            print(
-                f'{Colors.red}Файл сохранения был повреждён или устарел. Ваш прогресс сброшен.{Colors.reset}\n'
-            )
+            print(f'{Colors.red}{tr("save_file_corrupted")}{Colors.reset}\n')
+
         else:
-            print(f'\n{Colors.red}{e.message}. Ваш прогресс сброшен!{Colors.reset}\n')
+            print(
+                f'\n{Colors.red}{tr("save_reset_error").format(message=e.message)}{Colors.reset}\n'
+            )
 
         db.reset()
-
         players = []
 
     if not players:
@@ -70,39 +74,41 @@ def select_or_create_player(db: JsonDataBase) -> Player:
 
     while True:
         cls()
-        print('=== ВЫБОР СОХРАНЕНИЯ ===\n')
+        print(f'=== {tr("save_select_title")} ===\n')
 
-        options: list = [Option(f'Сохранение #{p.id}', p) for p in players]
+        options: list = [Option(tr('save_option').format(id=p.id), p) for p in players]
 
         options.extend(
             [
                 Spacer(),
-                Option('Создать новую игру', 'NEW', color=Colors.green),
+                Option(tr('save_create_new'), 'NEW', color=Colors.green),
                 Spacer(),
-                Option('Удалить сохранение', 'DELETE', color=Colors.red),
+                Option(tr('save_delete_option'), 'DELETE', color=Colors.red),
                 Spacer(),
-                Option('Выход', 'EXIT'),
+                Option(tr('save_exit'), 'EXIT'),
             ]
         )
 
         choice: Player | None | Literal['EXIT', 'NEW', 'DELETE'] = ask_option(
-            'Выберите слот: ', options
+            tr('save_select_prompt'), options
         )
 
         match choice:
             case None | 'EXIT':
-                print(f'\n{Colors.red}Выход из игры...{Colors.reset}\n')
+                print(f'\n{Colors.red}{tr("save_exit_message")}{Colors.reset}\n')
                 sys.exit()
+
             case 'NEW':
                 next_id = max((p.id for p in players), default=0) + 1
                 new_player = Player(id=next_id)
                 db.upsert_player(new_player)
                 return new_player
+
             case 'DELETE':
                 players = _delete_save(db, players)
 
                 if not players:
-                    print(f'{Colors.yellow}Сохранений не осталось, создано новое.{Colors.reset}\n')
+                    print(f'{Colors.yellow}{tr("save_none_left")}{Colors.reset}\n')
                     new_player = Player(id=1)
                     db.upsert_player(new_player)
                     return new_player
@@ -136,9 +142,7 @@ def main() -> None:
     ctx = init_game()
 
     if Config.is_debug:
-        print(
-            f"{Colors.green}You're in debug mode. The save's sign check is disabled.{Colors.reset}\n"
-        )
+        print(f'{Colors.green}{tr("debug_mode_message")}{Colors.reset}\n')
 
     while True:
         print(f'=== {tr("welcome")} ===\n')
@@ -147,7 +151,7 @@ def main() -> None:
             Option(tr('shop'), shop),
             Option(tr('games'), game),
             Option(tr('profile'), profile),
-            Option('Язык / Language', change_language),
+            Option(tr('language_option'), change_language),
             Option(tr('mining'), mining),
             Option(tr('bank'), bank_menu),
             Option(tr('contracts'), merchant_contracts),
@@ -161,11 +165,25 @@ def main() -> None:
             options.extend(
                 [
                     Spacer(),
-                    Option('Промокод', promocode, color=Colors.yellow),
+                    Option(
+                        tr('promocode_option'),
+                        promocode,
+                        color=Colors.yellow,
+                    ),
                 ]
             )
+
         if Config.is_debug:
-            options.extend([Spacer(), Option('Debug menu', debug_menu, color=Colors.green)])
+            options.extend(
+                [
+                    Spacer(),
+                    Option(
+                        tr('debug_menu_option'),
+                        debug_menu,
+                        color=Colors.green,
+                    ),
+                ]
+            )
 
         section: SectionFunc | None = ask_option(
             f'{tr("choose_menu")}: ',

@@ -4,6 +4,7 @@ from time import sleep
 from mini_store.colors import Colors
 from mini_store.deck import Card, Deck
 from mini_store.models import ContractKind
+from mini_store.translations import get_language, tr
 from mini_store.utils import ask_confirmation, cls, fmt
 
 from .abstract import AbstractGame
@@ -42,12 +43,13 @@ class Hand:
 class BlackjackGame(AbstractGame):
     def play(self):
         cls()
-        print(f'\n {Colors.yellow}== Игра: Блекджек (21 очко) =={Colors.reset}\n')
+        print(f'{Colors.yellow}{tr("blackjack_title")}{Colors.reset}\n')
 
         deck = Deck()
         deck.shuffle()
 
         bet = self._ask_bet()
+
         if bet is None:
             return
 
@@ -56,8 +58,12 @@ class BlackjackGame(AbstractGame):
         player_hands, bot_cards = self._deal(deck, bet)
         bot_score = score_cards(bot_cards)
 
-        print('\nДилер раздал карты...')
-        print(f'Открытая карта дилера: {Colors.blue}{bot_cards[0]}{Colors.reset}')
+        print(f'\n{tr("blackjack_dealer_deals")}')
+        print(
+            tr('blackjack_dealer_open_card').format(
+                card=f'{Colors.blue}{bot_cards[0]}{Colors.reset}'
+            )
+        )
 
         insurance_bet = self._offer_insurance(bot_cards, bet)
         dealer_blackjack = len(bot_cards) == 2 and bot_score == 21
@@ -87,35 +93,37 @@ class BlackjackGame(AbstractGame):
     def _ask_bet(self) -> int | None:
         user_input = (
             input(
-                f"Введите вашу ставку или 'all'/'все' (Ваш баланс: {Colors.yellow}{fmt(self._player.balance)}{Colors.reset} монет): "
+                tr('blackjack_bet_prompt').format(
+                    balance=f'{Colors.yellow}{fmt(self._player.balance)}{Colors.reset}'
+                )
             )
             .strip()
             .lower()
         )
 
         try:
-            if user_input == 'all' or user_input == 'все':
+            if user_input == ('все' if get_language() == 'ru' else 'all'):
                 bet = self._player.balance
-
             else:
                 bet = int(user_input)
 
         except ValueError:
-            print(
-                f"\n{Colors.red}Ошибка! Введите корректное число или слово 'all'/'все'.{Colors.reset}\n"
-            )
+            cls()
+            print(f'\n{Colors.red}{tr("blackjack_invalid_bet")}{Colors.reset}\n')
             return None
 
         if bet <= 0:
+            cls()
             print(
-                f'\n{Colors.red}Ошибка! Ставка {fmt(bet)} монет невозможна! Нельзя играть на 0 или меньше.{Colors.reset}\n'
+                f'\n{Colors.red}'
+                f'{tr("blackjack_invalid_amount").format(bet=fmt(bet))}'
+                f'{Colors.reset}\n'
             )
             return None
 
         if bet > self._player.balance:
-            print(
-                f'\n{Colors.red}Ошибка! Нельзя вводить ставку больше своего баланса!{Colors.reset}\n'
-            )
+            cls()
+            print(f'\n{Colors.red}{tr("blackjack_insufficient_balance")}{Colors.reset}\n')
             return None
 
         return bet
@@ -130,19 +138,20 @@ class BlackjackGame(AbstractGame):
         if bot_cards[0] != 11:
             return 0
 
-        print(
-            f'\n{Colors.blue}🃏 У дилера открыт ТУЗ! Доступна страховка от Блекджека.{Colors.reset}\n'
-        )
+        print(f'\n{Colors.blue}{tr("blackjack_insurance_available")}{Colors.reset}\n')
 
         insurance_cost = int(bet / 2)
 
         if self._player.balance < insurance_cost or not ask_confirmation(
-            f'Хотите купить страховку за {Colors.yellow}{fmt(insurance_cost)}{Colors.reset} монет?'
+            tr('blackjack_insurance_prompt').format(
+                cost=f'{Colors.yellow}{fmt(insurance_cost)}{Colors.reset}'
+            )
         ):
             return 0
 
         self._player.balance -= insurance_cost
-        print(f'\n{Colors.green}✅ Страховка оформлена!{Colors.reset}')
+
+        print(f'\n{Colors.green}{tr("blackjack_insurance_bought")}{Colors.reset}')
 
         return insurance_cost
 
@@ -163,11 +172,13 @@ class BlackjackGame(AbstractGame):
             return player_hands, False
 
         print(
-            f'\n{Colors.blue}🃏 У вас две одинаковые карты ({hand.cards[0]} и {hand.cards[1]})! Доступен СПЛИТ.{Colors.reset}'
+            f'\n{Colors.blue}'
+            f'{tr("blackjack_split_available").format(cards=f"{hand.cards[0]} и {hand.cards[1]}")}'
+            f'{Colors.reset}'
         )
 
         if not ask_confirmation(
-            f'\nРазделить карты на две руки за дополнительную ставку {Colors.yellow}{fmt(bet)}{Colors.reset} монет?'
+            tr('blackjack_split_prompt').format(bet=f'{Colors.yellow}{fmt(bet)}{Colors.reset}')
         ):
             return player_hands, False
 
@@ -176,17 +187,28 @@ class BlackjackGame(AbstractGame):
 
         left, right = hand.cards
         split_aces = left.rank == 1
+
         player_hands = [
             Hand([left, *deck.take_cards(1)], bet, False),
             Hand([right, *deck.take_cards(1)], bet, False),
         ]
 
-        print(f'\n{Colors.green}✂️ Карты разделены! Текущие руки:{Colors.reset}')
+        print(f'\n{Colors.green}{tr("blackjack_split_done")}{Colors.reset}')
+
         print(
-            f'Рука №1: {Colors.yellow}{player_hands[0].score}{Colors.reset} очков (карты: {", ".join(map(str, player_hands[0].cards))})'
+            tr('blackjack_hand_info').format(
+                number=1,
+                score=f'{Colors.yellow}{player_hands[0].score}{Colors.reset}',
+                cards=', '.join(map(str, player_hands[0].cards)),
+            )
         )
+
         print(
-            f'Рука №2: {Colors.yellow}{player_hands[1].score}{Colors.reset} очков (карты: {", ".join(map(str, player_hands[1].cards))})'
+            tr('blackjack_hand_info').format(
+                number=2,
+                score=f'{Colors.yellow}{player_hands[1].score}{Colors.reset}',
+                cards=', '.join(map(str, player_hands[1].cards)),
+            )
         )
 
         return player_hands, split_aces
@@ -200,38 +222,56 @@ class BlackjackGame(AbstractGame):
         split_aces: bool,
     ) -> None:
         if hands_count > 1:
-            print(f'\n{Colors.blue}=== Разыгрывается Рука №{index + 1} ==={Colors.reset}')
+            print(
+                f'\n{Colors.blue}'
+                f'{tr("blackjack_playing_hand").format(number=index + 1)}'
+                f'{Colors.reset}'
+            )
 
         # After splitting aces each hand gets one card only.
         if split_aces:
-            print(f'\nУ вас на руках: {Colors.yellow}{hand.score}{Colors.reset} очков')
+            print(
+                f'\n{tr("blackjack_current_score").format(score=f"{Colors.yellow}{hand.score}{Colors.reset}")}'
+            )
             return
 
         while hand.score < 21:
-            print(f'\nУ вас на руках: {Colors.yellow}{hand.score}{Colors.reset} очков')
+            print(
+                f'\n{tr("blackjack_current_score").format(score=f"{Colors.yellow}{hand.score}{Colors.reset}")}'
+            )
 
-            if not ask_confirmation('Взять ещё карту?'):
+            if not ask_confirmation(tr('blackjack_hit_prompt')):
                 break
 
             card = deck.take_cards(1)[0]
             hand.cards.append(card)
-            print(f'\nВы вытянули карту: {Colors.yellow}{card}{Colors.reset}')
+
+            print(
+                f'\n{tr("blackjack_card_drawn").format(card=f"{Colors.yellow}{card}{Colors.reset}")}'
+            )
 
             if hand.score > 21:
-                print(f'\nУ вас на руках: {Colors.red}{hand.score}{Colors.reset} очков')
-                print(f'\n{Colors.red}💥 Перебор на этой руке!{Colors.reset}')
+                print(
+                    f'\n{tr("blackjack_current_score").format(score=f"{Colors.red}{hand.score}{Colors.reset}")}'
+                )
+                print(f'\n{Colors.red}{tr("blackjack_bust")}{Colors.reset}')
 
                 hand.overflow = True
                 break
 
         if hand.score == 21:
-            print(f'\n🎉 {Colors.green}ОГО! На этой руке ровно 21 очко!{Colors.reset}')
+            print(f'\n{Colors.green}{tr("blackjack_twenty_one")}{Colors.reset}')
             self._ctx.daily.update_contract_progress(ContractKind.BLACKJACK_SCORE)
 
     def _dealer_turn(self, deck: Deck, bot_cards: list[Card], bot_score: int) -> int:
-        print(f'\n{Colors.blue}🤖 Очередь Дилера (Бота)...{Colors.reset}\n')
+        print(f'\n{Colors.blue}{tr("blackjack_dealer_turn")}{Colors.reset}\n')
+
         print(
-            f'Стартовые очки бота: {Colors.blue}{bot_score}{Colors.reset} (карты: {Colors.blue}{bot_cards[0]}{Colors.reset} и {Colors.blue}{bot_cards[1]}{Colors.reset})\n'
+            tr('blackjack_dealer_start_score').format(
+                score=f'{Colors.blue}{bot_score}{Colors.reset}',
+                card1=f'{Colors.blue}{bot_cards[0]}{Colors.reset}',
+                card2=f'{Colors.blue}{bot_cards[1]}{Colors.reset}',
+            )
         )
 
         sleep(0.6)
@@ -242,12 +282,14 @@ class BlackjackGame(AbstractGame):
             bot_score = score_cards(bot_cards)
 
             print(
-                f'🤖 Бот вытянул карту: {Colors.blue}{bot_card}{Colors.reset} (Всего у бота: {Colors.blue}{bot_score}{Colors.reset})\n'
+                f'\n{tr("blackjack_dealer_draw").format(card=f"{Colors.blue}{bot_card}{Colors.reset}", score=f"{Colors.blue}{bot_score}{Colors.reset}")}'
             )
 
             sleep(0.6)
 
-        print(f'Финальный счёт дилера: {Colors.blue}{bot_score}{Colors.reset} очков\n')
+        print(
+            f'\n{tr("blackjack_dealer_final_score").format(score=f"{Colors.blue}{bot_score}{Colors.reset}")}\n'
+        )
 
         sleep(0.4)
 
@@ -263,13 +305,13 @@ class BlackjackGame(AbstractGame):
             self._player.add_coins(insurance_payout)
 
             print(
-                f'💰 {Colors.green}Страховка сработала! У дилера Блекджек! Выплата: {fmt(insurance_payout)} монет.{Colors.reset}'
+                f'{Colors.green}'
+                f'{tr("blackjack_insurance_won").format(payout=fmt(insurance_payout))}'
+                f'{Colors.reset}'
             )
 
         else:
-            print(
-                f'🔴 {Colors.red}У дилера нет Блекджека на старте. Страховка сгорела.{Colors.reset}\n'
-            )
+            print(f'{Colors.red}{tr("blackjack_insurance_lost")}{Colors.reset}\n')
 
     def _settle_hand(
         self,
@@ -281,11 +323,13 @@ class BlackjackGame(AbstractGame):
     ) -> bool:
         if hands_count > 1:
             print(
-                f'{Colors.blue}--- Итог по Руке №{index + 1} ({hand.score} очков) ---{Colors.reset}'
+                f'{Colors.blue}'
+                f'{tr("blackjack_hand_result").format(number=index + 1, score=hand.score)}'
+                f'{Colors.reset}'
             )
 
         if hand.overflow:
-            print(f'{Colors.red}Эта рука проиграла из-за перебора.{Colors.reset}\n')
+            print(f'{Colors.red}{tr("blackjack_hand_busted")}{Colors.reset}\n')
             return False
 
         natural_blackjack = hands_count == 1 and len(hand.cards) == 2 and hand.score == 21
@@ -294,31 +338,36 @@ class BlackjackGame(AbstractGame):
             if dealer_blackjack:
                 self._player.add_coins(hand.bet)
 
-                print(
-                    f'{Colors.yellow}🤝 У дилера тоже Блекджек! Ставка возвращена.{Colors.reset}\n'
-                )
+                print(f'{Colors.yellow}{tr("blackjack_both_blackjack")}{Colors.reset}\n')
                 return False
 
             profit = int(hand.bet * BLACKJACK_PAYOUT)
 
-            # return bet without multipliers, profit goes through multipliers
+            # Return bet without multipliers; profit goes through multipliers.
             self._player.add_coins(hand.bet, False)
 
             print(
-                f'🎉 {Colors.green}БЛЕКДЖЕК! Выплата 3:2.{Colors.reset}',
+                f'{Colors.green}{tr("blackjack_natural_win")}{Colors.reset}',
                 f'{self._player.add_coins_and_xp(coins=profit, xp=WIN_XP)}\n',
                 sep='\n',
             )
             return True
 
         if bot_score > 21 or hand.score > bot_score:
-            # return bet without multipliers, profit goes through multipliers
+            # Return bet without multipliers; profit goes through multipliers.
             self._player.add_coins(hand.bet, False)
 
-            print(
-                f'🎉 {Colors.green}Бот перебрал ({bot_score} очков)! Вы победили!{Colors.reset}'
+            result_message = (
+                tr('blackjack_dealer_busted').format(score=bot_score)
                 if bot_score > 21
-                else f'🎉 {Colors.green}Вы победили дилера ({hand.score} vs {bot_score})!{Colors.reset}',
+                else tr('blackjack_player_won').format(
+                    player_score=hand.score,
+                    dealer_score=bot_score,
+                )
+            )
+
+            print(
+                f'{Colors.green}{result_message}{Colors.reset}',
                 f'{self._player.add_coins_and_xp(coins=hand.bet, xp=WIN_XP)}\n',
                 sep='\n',
             )
@@ -328,13 +377,15 @@ class BlackjackGame(AbstractGame):
             self._player.add_coins(hand.bet)
 
             print(
-                f'{Colors.yellow}🤝 Ничья! Очков поровну ({hand.score} vs {bot_score}). Ставка возвращена.{Colors.reset}\n'
+                f'{Colors.yellow}'
+                f'{tr("blackjack_draw").format(player_score=hand.score, dealer_score=bot_score)}'
+                f'{Colors.reset}\n'
             )
             return False
 
         else:
             print(
-                f'{Colors.red}🔴 У дилера больше очков ({bot_score}). Ставка сгорела!{Colors.reset}\n'
+                f'{Colors.red}{tr("blackjack_dealer_won").format(score=bot_score)}{Colors.reset}\n'
             )
             return False
 
@@ -350,14 +401,16 @@ class BlackjackGame(AbstractGame):
             self._player.bank_deposit += bonus
             self._player.bank_turns = 0
 
-            print(f'{Colors.blue}📈 Инвестиции Незнакомца принесли плоды!{Colors.reset}')
+            print(f'{Colors.blue}{tr("blackjack_bank_profit")}{Colors.reset}')
+
             print(
-                f'Ваш вклад увеличился: {Colors.green}+{fmt(bonus)}{Colors.reset} монет (Новый баланс вклада: {Colors.yellow}{fmt(self._player.bank_deposit)}{Colors.reset} монет).\n'
+                tr('blackjack_bank_increased').format(
+                    bonus=f'{Colors.green}+{fmt(bonus)}{Colors.reset}',
+                    balance=f'{Colors.yellow}{fmt(self._player.bank_deposit)}{Colors.reset}',
+                )
             )
 
         else:
             turns_left = BANK_TURNS - self._player.bank_turns
 
-            print(
-                f'⏳ До начисления процентов по вкладу осталось сыграть раундов: {turns_left} {"раз" if turns_left == 1 else "раза"}\n'
-            )
+            print(f'\n{tr("blackjack_bank_turns_left").format(turns=turns_left)}\n')
