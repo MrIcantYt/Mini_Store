@@ -85,6 +85,7 @@ class BlackjackGame(AbstractGame):
             round_won = round_won or hand_won
 
         if round_won:
+            self._player.record_game_win('blackjack')
             self._ctx.daily.update_contract_progress(ContractKind.BLACKJACK_WINS)
 
         self._ctx.daily.update_contract_progress(ContractKind.BLACKJACK_ROUNDS)
@@ -396,7 +397,10 @@ class BlackjackGame(AbstractGame):
         self._player.bank_turns += 1
 
         if self._player.bank_turns >= BANK_TURNS:
-            bonus = int(self._player.bank_deposit * BANK_BONUS_RATE)
+            bank_rate = BANK_BONUS_RATE * (
+                1.05 if 'stranger_key_achievement' in self._player.achievements else 1.0
+            )
+            bonus = int(self._player.bank_deposit * bank_rate)
 
             self._player.bank_deposit += bonus
             self._player.bank_turns = 0
@@ -404,13 +408,17 @@ class BlackjackGame(AbstractGame):
             print(f'{Colors.blue}{tr("blackjack_bank_profit")}{Colors.reset}')
 
             print(
-                tr('blackjack_bank_increased').format(
-                    bonus=f'{Colors.green}+{fmt(bonus)}{Colors.reset}',
-                    balance=f'{Colors.yellow}{fmt(self._player.bank_deposit)}{Colors.reset}',
-                )
+                f'{
+                    tr("blackjack_bank_increased").format(
+                        bonus=f"{Colors.green}+{fmt(bonus)}{Colors.reset}",
+                        balance=f"{Colors.yellow}{fmt(self._player.bank_deposit)}{Colors.reset}",
+                    )
+                }\n'
             )
 
         else:
             turns_left = BANK_TURNS - self._player.bank_turns
 
-            print(f'\n{tr("blackjack_bank_turns_left").format(turns=turns_left)}\n')
+            print(
+                f'{tr("blackjack_bank_turns_left").format(turns=f"{Colors.yellow}{turns_left}{Colors.reset}")}\n'
+            )

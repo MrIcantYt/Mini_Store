@@ -19,7 +19,11 @@ class RockScissorsPaperGame(AbstractGame):
             'ножницы',
             'бумага',
         ]
-        life = 4 if self._player.lucky_amulet else 3
+        life = (
+            3
+            + int(self._player.lucky_amulet)
+            + int(self._player.has_secret_item('survival_charm'))
+        )
 
         if ticket:
             life += 1
@@ -69,8 +73,13 @@ class RockScissorsPaperGame(AbstractGame):
             ):
                 luck = random.randint(1, 100)
                 chance = 35 if self._player.potion_luck else 15
-                is_win = luck <= chance
+                if self._player.has_secret_item('luck_crystal'):
+                    chance += 5
+                if 'lucky' in self._player.achievements:
+                    chance += 2
+                is_win = luck <= min(chance, 100)
 
+                self._player.record_game_win('rock_paper_scissors')
                 reward = 25
 
                 cls()

@@ -143,6 +143,7 @@ class SlotsGame(AbstractGame):
             self._player.quest_progress += 1
 
         if slot := self._all_slots_is():
+            self._player.record_game_win('slots')
             win_coins = slot.coins_reward * money_player
             win_xp = slot.xp_reward
             msg = slot.msg

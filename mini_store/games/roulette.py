@@ -89,7 +89,7 @@ class RouletteGame(AbstractGame):
         if (
             self._player.potion_luck
             and bet_option in ('red', 'black')
-            and random.randint(1, 100) <= 35
+            and random.randint(1, 100) <= (40 if self._player.has_secret_item('luck_crystal') else 35)
         ):
             winning_color = bet_option
             wheel_result = 2 if winning_color == 'red' else 1
@@ -115,6 +115,7 @@ class RouletteGame(AbstractGame):
         time.sleep(0.4)
 
         if bet_option == winning_color:
+            self._player.record_game_win('roulette')
             if bet_option == 'zero':
                 multiplier = 35
                 reward_xp = 250

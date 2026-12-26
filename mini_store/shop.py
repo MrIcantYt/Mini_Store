@@ -54,12 +54,15 @@ class Shop:
     def open(self) -> None:
         cls()
 
+        self._catalog = self._build_catalog()
+        self.__dict__.pop('_catalog_by_id', None)
+
         self._roll_discount()
 
         print(
-            f'\n{Colors.blue}🛒 {tr("shop_welcome")}{Colors.reset}\n'
+            f'{Colors.blue}🛒 {tr("shop_welcome")}{Colors.reset}\n'
             f'\n{tr("shop_balance")}: {Colors.yellow}'
-            f'{fmt(self._player.balance)} {tr("coins")}{Colors.reset}.\n'
+            f'{fmt(self._player.balance)}{Colors.reset} {tr("coins")}.\n'
         )
 
         item = self._choose_item()
@@ -88,22 +91,38 @@ class Shop:
         xp_price = 100 * 2**player.xp_multiplier if player.xp_multiplier < 5 else None
         mining_price = 300 * (player.mining_lvl + 1) if player.mining_lvl < 10 else None
 
-        amulet_status = tr('shop_purchased') if player.lucky_amulet else tr('shop_not_purchased')
-        potion_status = tr('shop_purchased_f') if player.potion_luck else tr('shop_not_purchased_f')
-        ticket_status = tr('shop_purchased') if player.lucky_ticket else tr('shop_not_purchased')
-        coffee_status = tr('shop_purchased') if player.has_coffee else tr('shop_not_purchased')
+        amulet_status = (
+            f'{Colors.green}{tr("shop_purchased")}{Colors.reset}'
+            if player.lucky_amulet
+            else f'{Colors.red}{tr("shop_not_purchased")}{Colors.reset}'
+        )
+        potion_status = (
+            f'{Colors.green}{tr("shop_purchased_f")}{Colors.reset}'
+            if player.potion_luck
+            else f'{Colors.red}{tr("shop_not_purchased_f")}{Colors.reset}'
+        )
+        ticket_status = (
+            f'{Colors.green}{tr("shop_purchased")}{Colors.reset}'
+            if player.lucky_ticket
+            else f'{Colors.red}{tr("shop_not_purchased")}{Colors.reset}'
+        )
+        coffee_status = (
+            f'{Colors.green}{tr("shop_purchased")}{Colors.reset}'
+            if player.has_coffee
+            else f'{Colors.red}{tr("shop_not_purchased")}{Colors.reset}'
+        )
 
         catalog = [
             ShopItem(
                 0,
-                f'{tr("shop_buy_multiplier")} ({player.balance_multiplier}/5)',
+                f'{tr("shop_buy_multiplier")} ({Colors.yellow}{player.balance_multiplier}{Colors.reset}/{Colors.yellow}5{Colors.reset})',
                 balance_price,
                 self._buy_balance_multiplier,
                 partial(self._sell_multiplier, 'balance_multiplier', tr('shop_coin_bonus')),
             ),
             ShopItem(
                 1,
-                f'{tr("shop_xp_multiplier")} ({player.xp_multiplier}/5)',
+                f'{tr("shop_xp_multiplier")} ({Colors.yellow}{player.xp_multiplier}{Colors.reset}/{Colors.yellow}5{Colors.reset})',
                 xp_price,
                 self._buy_xp_multiplier,
                 partial(self._sell_multiplier, 'xp_multiplier', tr('shop_xp_bonus')),
@@ -117,7 +136,7 @@ class Shop:
             ),
             ShopItem(
                 3,
-                f'{tr("shop_mining")} ({tr("level")} {player.mining_lvl}/10)',
+                f'{tr("shop_mining")} ({tr("level")}: {Colors.yellow}{player.mining_lvl}{Colors.reset}/{Colors.yellow}10{Colors.reset})',
                 mining_price,
                 self._buy_mining,
                 self._sell_mining,
@@ -182,7 +201,7 @@ class Shop:
             if item is not None:
                 print(
                     f'{Colors.purple}✨ {tr("shop_active_discount")}{Colors.reset}\n'
-                    f'{Colors.green}{item.name}{Colors.reset}'
+                    f'{Colors.green}{tr(f"shop_item_{item.id}")}{Colors.reset}\n'
                 )
                 return
 
@@ -206,7 +225,7 @@ class Shop:
             f'{Colors.purple}✨ {tr("shop_discount_announcement")}{Colors.reset}\n'
             f'{Colors.yellow}«{tr("shop_discount_quote")}»{Colors.reset}\n'
             f'🔥 {tr("shop_discount_label")} '
-            f'{Colors.green}"{item.name}"{Colors.reset}'
+            f'{Colors.green}"{tr(f"shop_item_{item.id}")}"{Colors.reset}\n'
         )
 
     def _is_item_available(self, item: ShopItem) -> bool:
@@ -236,8 +255,19 @@ class Shop:
         return True
 
     def _choose_item(self) -> ShopItem | None:
-        options = [Option(item.name, item) for item in self._catalog]
-        return ask_option(tr('shop_choose_item'), options, allow_cancel=True)
+        options = [
+            Option(
+                f'{item.name} — {self._price_label(item)}',
+                item,
+            )
+            for item in self._catalog
+        ]
+
+        return ask_option(
+            tr('shop_choose_item'),
+            options,
+            allow_cancel=True,
+        )
 
     def _choose_action(self) -> ShopAction | None:
         action = ask_number(
@@ -253,8 +283,8 @@ class Shop:
         return ShopAction(action)
 
     def _price_label(self, item: ShopItem) -> str:
-        if item.price is None:
-            return f'{Colors.red}{tr("shop_max_label")}{Colors.reset} {tr("coins")}'
+        if item.price is None or (item.id != 7 and not self._is_item_available(item)):
+            return f'{Colors.red}MAX{Colors.reset}'
 
         if self._has_active_discount(item.id):
             discounted = self._discounted_price(item.price)
@@ -264,7 +294,7 @@ class Shop:
                 f'{Colors.yellow}% {tr("shop_discount_badge")} %{Colors.reset}'
             )
 
-        return f'{fmt(item.price)} {tr("coins")}'
+        return f'{Colors.yellow}{fmt(item.price)}{Colors.reset} {tr("coins")}'
 
     def _buy(self, item: ShopItem) -> None:
         if item.price is None:
@@ -381,6 +411,7 @@ class Shop:
 
         self._player.balance -= price
         self._player.mining_lvl += 1
+        self._player.check_achievements()
 
         next_price = (
             tr('shop_max_upgrade_label')

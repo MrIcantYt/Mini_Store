@@ -48,7 +48,9 @@ class GuessNumberGame(AbstractGame):
 
         guess_number = randint(1, level_choose.to_range)
 
-        life = 4 if self._player.lucky_amulet else 3
+        life = (
+            3 + int(self._player.lucky_amulet) + int(self._player.has_secret_item('survival_charm'))
+        )
         attempts = 0
 
         if self._player.lucky_ticket:
@@ -63,6 +65,16 @@ class GuessNumberGame(AbstractGame):
         if self._player.lucky_amulet:
             parity = tr('guess_even') if guess_number % 2 == 0 else tr('guess_odd')
             print(f'\n{tr("guess_number_parity")}: {Colors.yellow}{parity}{Colors.reset}')
+
+        if self._player.has_secret_item('survival_charm'):
+            midpoint = (level_choose.to_range + 1) // 2
+            half_hint = (
+                tr('guess_charm_half_low')
+                if guess_number <= midpoint
+                else tr('guess_charm_half_high')
+            )
+
+            print(f'\n{tr("guess_charm_hint").format(midpoint=midpoint, half=half_hint)}')
 
         print()
 
@@ -88,6 +100,7 @@ class GuessNumberGame(AbstractGame):
                 if level_choose is Levels.hard:
                     self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_HARD)
 
+                self._player.record_game_win('guess_number')
                 is_win = self._player.check_luck()
                 reward = level_choose.win_reward
 

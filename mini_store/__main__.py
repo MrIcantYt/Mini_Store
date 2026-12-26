@@ -145,21 +145,35 @@ def main() -> None:
         print(f'{Colors.green}{tr("debug_mode_message")}{Colors.reset}\n')
 
     while True:
-        print(f'=== {tr("welcome")} ===\n')
+        store_name = tr('store_name')
+
+        print(
+            '=' * 5,
+            tr('welcome').format(store_name=f'{Colors.yellow}{store_name}{Colors.reset}'),
+            '=' * 5,
+            '\n',
+        )
 
         options: list = [
             Option(tr('shop'), shop),
             Option(tr('games'), game),
             Option(tr('profile'), profile),
+            Option(tr('achievements_title'), achievements),
+            Option(tr('titles_menu'), titles),
+            Option(tr('leaderboard_menu'), leaderboard),
             Option(tr('language_option'), change_language),
             Option(tr('mining'), mining),
             Option(tr('bank'), bank_menu),
             Option(tr('contracts'), merchant_contracts),
+            Option(tr('rebirth_menu'), rebirth),
             Option(tr('reset'), reset, color=Colors.red),
             Spacer(),
             Option(tr('exit'), game_exit),
             HiddenOption(666, easter_egg),
         ]
+
+        if ctx.player.rebirths >= 1:
+            options.insert(1, Option(tr('secret_shop_menu'), secret_shop))
 
         if not ctx.player.promo_used:
             options.extend(

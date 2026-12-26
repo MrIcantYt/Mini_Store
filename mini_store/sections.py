@@ -1,17 +1,22 @@
 __all__ = (
     'SectionFunc',
+    'achievements',
     'bank_menu',
     'change_language',
     'debug_menu',
     'easter_egg',
     'game',
     'game_exit',
+    'leaderboard',
     'merchant_contracts',
     'mining',
     'profile',
     'promocode',
+    'rebirth',
     'reset',
+    'secret_shop',
     'shop',
+    'titles',
 )
 
 import random
@@ -19,6 +24,7 @@ import sys
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from math import ceil
 from typing import Final
 
 from mini_store.colors import Colors
@@ -26,6 +32,8 @@ from mini_store.db import Save
 from mini_store.games import *
 from mini_store.keyboard import is_pressed, wait
 from mini_store.models import ContractKind, DailyContext, DailyContract, GameContext
+from mini_store.models.player import REBIRTH_TOKEN_REWARD
+from mini_store.secret_shop import open_secret_shop
 from mini_store.shop import Shop
 from mini_store.translations import LanguageEnum, set_language, tr
 from mini_store.utils import *
@@ -54,12 +62,250 @@ def game(ctx: GameContext) -> None:
         cls()
         return
 
-    game: AbstractGame = game_type(ctx)
-    game.play()
+    selected_game: AbstractGame = game_type(ctx)
+    selected_game.play()
 
 
 def shop(ctx: GameContext) -> None:
     Shop(ctx).open()
+
+
+def achievements(ctx: GameContext) -> None:
+    cls()
+    player = ctx.player
+    player.check_achievements()
+
+    achievement_ids = (
+        'first_rebirth',
+        'beginning_path',
+        'experienced_player',
+        'rich',
+        'millionaire',
+        'lucky',
+        'game_master',
+        'miner',
+        'stranger_key_achievement',
+        'legend',
+        'billionaire',
+        'absolute_maximum',
+    )
+
+    print(f'\n{Colors.blue}=== 🏆 {tr("achievements_title")} ==={Colors.reset}\n')
+
+    for index, achievement_id in enumerate(achievement_ids, 1):
+        completed = achievement_id in player.achievements
+        status_color = Colors.green if completed else Colors.red
+        status_key = 'achievement_status_done' if completed else 'achievement_status_locked'
+        print(
+            f'{index}. {tr(f"achievement_{achievement_id}")} '
+            f'({status_color}{tr(status_key)}{Colors.reset})'
+        )
+        print(
+            f'   {tr("achievement_progress_label")}: '
+            f'{tr(f"achievement_condition_{achievement_id}")}'
+        )
+        print(
+            f'   {tr("achievement_bonus_label")}: '
+            f'{Colors.yellow}{tr(f"achievement_bonus_{achievement_id}")}{Colors.reset}\n'
+        )
+
+    completed_count = sum(
+        achievement_id in player.achievements for achievement_id in achievement_ids
+    )
+
+    print(
+        f'{tr("achievements_title")}: {Colors.yellow}{completed_count}{Colors.reset} / {Colors.yellow}{len(achievement_ids)}{Colors.reset}'
+    )
+
+    input(f'\n{tr("press_enter_continue")}')
+
+    cls()
+
+
+def titles(ctx: GameContext) -> None:
+    """Display and change the player's currently selected title."""
+    cls()
+    player = ctx.player
+    player.check_achievements()
+
+    print(f'{Colors.blue}=== {tr("titles_title")} ==={Colors.reset}\n')
+
+    if player.selected_title is None:
+        print(f'{tr("titles_current")}: {Colors.yellow}{tr("titles_none")}{Colors.reset}\n')
+
+    else:
+        print(
+            f'{tr("titles_current")}: '
+            f'{Colors.yellow}{tr(f"title_{player.selected_title}")}{Colors.reset}\n'
+        )
+
+    options = [Option(tr('titles_none'), '__clear_title__')]
+    options.extend(Option(tr(f'title_{title_id}'), title_id) for title_id in player.unlocked_titles)
+    selected = ask_option(tr('titles_choose'), options, allow_cancel=True)
+
+    if selected is not None:
+        selected_title = None if selected == '__clear_title__' else selected
+
+        if player.select_title(selected_title):
+            print(
+                f'\n{Colors.green}'
+                f'{tr("titles_selected").format(title=tr("titles_none") if selected_title is None else tr(f"title_{selected_title}"))}'
+                f'{Colors.reset}'
+            )
+
+    input(f'\n{tr("press_enter_continue")}')
+    cls()
+
+
+def leaderboard(ctx: GameContext) -> None:
+    """Show a local leaderboard across save slots in this game.json file."""
+    cls()
+    players_by_id = {player.id: player for player in ctx.db.get_players()}
+    players_by_id[ctx.player.id] = ctx.player
+    players = list(players_by_id.values())
+
+    print(f'\n{Colors.blue}=== 🏆 {tr("leaderboard_title")} ==={Colors.reset}')
+    print(f'{Colors.yellow}{tr("leaderboard_local_notice")}{Colors.reset}\n')
+    category = ask_option(
+        tr('leaderboard_choose'),
+        [
+            Option(tr('leaderboard_coins'), 'coins'),
+            Option(tr('leaderboard_level'), 'level'),
+            Option(tr('leaderboard_rebirths'), 'rebirths'),
+        ],
+        allow_cancel=True,
+    )
+    if category is None:
+        cls()
+        return
+
+    sorters = {
+        'coins': lambda player: (player.balance, player.lvl, player.rebirths),
+        'level': lambda player: (player.lvl, player.xp, player.rebirths),
+        'rebirths': lambda player: (player.rebirths, player.lvl, player.balance),
+    }
+    players.sort(key=sorters[category], reverse=True)
+    print(f'\n{tr(f"leaderboard_{category}")}:\n')
+
+    if not players:
+        print(tr('leaderboard_empty'))
+    else:
+        for rank, player in enumerate(players[:10], 1):
+            title = (
+                f' — {tr(f"title_{player.selected_title}")}'
+                if player.selected_title in player.unlocked_titles
+                else ''
+            )
+            value = {
+                'coins': fmt(player.balance),
+                'level': str(player.lvl),
+                'rebirths': str(player.rebirths),
+            }[category]
+            print(
+                f'{rank:>2}. {tr("leaderboard_player").format(id=player.id)}'
+                f'{title} — {Colors.yellow}{value}{Colors.reset}'
+            )
+
+    input(f'\n{tr("press_enter_continue")}')
+    cls()
+
+
+def rebirth(ctx: GameContext) -> None:
+    cls()
+
+    player = ctx.player
+    requirement = player.rebirth_requirement
+
+    if requirement is None:
+        print(f'{Colors.yellow}{tr("rebirth_all_completed")}{Colors.reset}\n')
+
+        input(tr('press_enter_continue'))
+
+        cls()
+
+        return
+
+    required_balance, required_level = requirement
+
+    print(f'{Colors.blue}=== {tr("rebirth_title")} ==={Colors.reset}\n')
+    print(tr('rebirth_number').format(number=f'{Colors.yellow}{player.rebirths + 1}'))
+    print(
+        f'{Colors.reset}{tr("rebirth_required_coins")}: {Colors.yellow}{fmt(required_balance)}{Colors.reset}'
+    )
+    print(f'{tr("rebirth_required_level")}: {Colors.yellow}{required_level}{Colors.reset}')
+    print(f'\n{tr("balance")}: {Colors.yellow}{fmt(player.balance)}{Colors.reset} {tr("coins")}')
+    print(f'{tr("level")}: {Colors.yellow}{player.lvl}{Colors.reset}')
+
+    if not player.can_rebirth:
+        print(f'\n{Colors.red}{tr("rebirth_not_ready")}{Colors.reset}')
+
+        if player.balance < required_balance:
+            print(
+                tr('rebirth_missing_coins').format(
+                    amount=f'{Colors.yellow}{fmt(required_balance - player.balance)}{Colors.reset}'
+                )
+            )
+
+        if player.lvl < required_level:
+            print(
+                tr('rebirth_missing_levels').format(
+                    amount=f'{Colors.yellow}{required_level - player.lvl}{Colors.reset}'
+                )
+            )
+
+        input(f'\n{tr("press_enter_continue")}')
+
+        cls()
+
+        return
+
+    print(f'\n{Colors.green}{tr("rebirth_available")}{Colors.reset}')
+    print(f'\n{Colors.red}{tr("rebirth_warning")}\n{Colors.reset}')
+    print(f'{Colors.green}{tr("rebirth_reward").format(tokens=REBIRTH_TOKEN_REWARD)}{Colors.reset}')
+
+    if not ask_confirmation(f'\n{tr("rebirth_confirm")}'):
+        print(f'\n{Colors.yellow}{tr("rebirth_cancelled")}{Colors.reset}')
+
+        input(f'\n{tr("press_enter_continue")}')
+
+        cls()
+
+        return
+
+    if not player.perform_rebirth():
+        print(f'\n{Colors.red}{tr("rebirth_failed")}{Colors.reset}')
+
+        input(f'\n{tr("press_enter_continue")}')
+
+        cls()
+
+        return
+
+    print(f'\n{Colors.green}{tr("rebirth_success")}{Colors.reset}')
+    print(tr('rebirth_count').format(count=f'{Colors.yellow}{player.rebirths}{Colors.reset}'))
+    print(
+        tr('rebirth_tokens_earned').format(
+            amount=f'{Colors.yellow}{REBIRTH_TOKEN_REWARD}{Colors.reset}'
+        )
+    )
+    print(
+        tr('rebirth_tokens_total').format(
+            amount=f'{Colors.yellow}{fmt(player.tokens)}{Colors.reset}'
+        )
+    )
+
+    if player.rebirths == 1:
+        print(f'\n{Colors.yellow}{tr("rebirth_first_achievement")}{Colors.reset}')
+
+    print(f'\n{Colors.blue}{tr("rebirth_secret_shop_unlocked")}{Colors.reset}')
+
+    input(f'\n{tr("press_enter_continue")}')
+
+    cls()
+
+
+def secret_shop(ctx: GameContext) -> None:
+    open_secret_shop(ctx)
 
 
 def profile(ctx: GameContext) -> None:
@@ -75,15 +321,28 @@ def profile(ctx: GameContext) -> None:
 
     print(
         f'\n--- {tr("profile_title")} ---\n'
-        f'⭐ {tr("level")}: '
+        f'\n⭐ {tr("level")}: '
         f'{Colors.yellow}{ctx.player.lvl}{Colors.reset}{next_lvl_info}'
         f'📈 {tr("experience")}: '
         f'{Colors.yellow}{fmt(ctx.player.xp)}{Colors.reset} / '
         f'{Colors.yellow}{fmt(ctx.player.lvl * 100)}{Colors.reset} XP\n'
         f'💰 {tr("balance")}: '
         f'{Colors.yellow}{fmt(ctx.player.balance)}{Colors.reset} '
-        f'{tr("coins")}'
+        f'{tr("coins")}\n'
+        f'🔄 Перерождения: '
+        f'{Colors.yellow}{ctx.player.rebirths}/10{Colors.reset}\n'
+        f'🪙  Жетоны: '
+        f'{Colors.yellow}{fmt(ctx.player.tokens)}{Colors.reset}'
     )
+
+    selected_title = ctx.player.selected_title
+    title_name = (
+        tr(f'title_{selected_title}')
+        if selected_title in ctx.player.unlocked_titles
+        else tr('titles_none')
+    )
+    print(f'\n🏷️ {tr("titles_current")}: {Colors.yellow}{title_name}{Colors.reset}')
+    print(f'{tr("titles_manage_hint")}')
 
     print(
         f'\n{tr("multipliers")}:\n'
@@ -127,6 +386,21 @@ def profile(ctx: GameContext) -> None:
     else:
         print('\n'.join(items))
 
+    if ctx.player.secret_items:
+        print(f'\n{tr("secret_shop_owned_items")}:')
+        secret_names = {
+            'wealth_ring': 'secret_item_wealth_ring',
+            'wise_feather': 'secret_item_wise_feather',
+            'luck_crystal': 'secret_item_luck_crystal',
+            'miner_clock': 'secret_item_miner_clock',
+            'survival_charm': 'secret_item_survival_charm',
+            'stranger_key': 'secret_item_stranger_key',
+        }
+        for item_id in ctx.player.secret_items:
+            key = secret_names.get(item_id)
+            if key:
+                status = f'{Colors.green}[{tr("secret_shop_permanent")}]'
+                print(f' - {tr(key)} {status}{Colors.reset}')
     print(f'\n--- 📜 {tr("stranger_tasks")} ---\n')
 
     if ctx.player.quest_id == 1:
@@ -254,7 +528,12 @@ def mining(ctx: GameContext) -> None:
         print(f'\n⛏️ {Colors.green}{tr("sections_mining_started")}{Colors.reset}\n')
 
         while True:
-            ctx.player.add_coins(3 * ctx.player.mining_lvl)
+            mining_income = 3 * ctx.player.mining_lvl
+            if 'miner' in ctx.player.achievements:
+                mining_income = ceil(mining_income * 1.05)
+            if ctx.player.has_secret_item('miner_clock'):
+                mining_income = ceil(mining_income * 1.25)
+            ctx.player.add_coins(mining_income)
 
             print(
                 f'{tr("sections_mining_progress")}: '
@@ -375,6 +654,7 @@ def debug_menu(ctx: GameContext) -> None:
 
             set_lvl = min(level, 100)
             ctx.player.lvl = set_lvl
+            ctx.player.check_achievements()
 
             print(tr('sections_level_set').format(level=set_lvl))
 
@@ -448,7 +728,8 @@ def bank_menu(ctx: GameContext) -> None:
             if ctx.player.bank_deposit > 0:
                 withdrawn = ctx.player.bank_deposit
 
-                ctx.player.add_coins(withdrawn)
+                # A bank withdrawal returns principal; it is not earned income.
+                ctx.player.add_coins(withdrawn, apply_multipliers=False)
                 ctx.player.bank_deposit = 0
                 ctx.player.bank_turns = 0
 

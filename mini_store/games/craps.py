@@ -91,6 +91,7 @@ class CrapsGame(AbstractGame):
                 )
             )
 
+            self._player.record_game_win('craps')
             self._ctx.daily.update_contract_progress(ContractKind.CRAPS_WINS)
 
             print()
@@ -150,6 +151,7 @@ class CrapsGame(AbstractGame):
                     )
                 )
 
+                self._player.record_game_win('craps')
                 self._ctx.daily.update_contract_progress(ContractKind.CRAPS_WINS)
 
                 print()
