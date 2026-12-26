@@ -13,8 +13,8 @@ from mini_store.translations import (
     tr,
 )
 
-RU_WELCOME = 'Добро пожаловать в "Мини Магазин"'
-EN_WELCOME = 'Welcome to "Mini Store"'
+RU_WELCOME = 'Добро пожаловать в "{store_name}"'
+EN_WELCOME = 'Welcome to "{store_name}"'
 
 
 @pytest.fixture

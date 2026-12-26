@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -11,6 +12,10 @@ from mini_store.shop import Shop, ShopAction, ShopItem
 def shop(ctx: GameContext, monkeypatch: pytest.MonkeyPatch) -> Shop:
     monkeypatch.setattr(shop_module, 'cls', lambda: None)
     return Shop(ctx)
+
+
+def plain(text: str) -> str:
+    return re.sub(r'\x1b\[[0-9;]*m', '', text)
 
 
 class TestCatalog:
@@ -31,8 +36,8 @@ class TestCatalog:
 
         shop._catalog = shop._build_catalog()
 
-        assert shop._catalog[0].name == 'Множитель монет (3/5)'
-        assert shop._catalog[1].name == 'Множитель опыта (4/5)'
+        assert plain(shop._catalog[0].name) == 'Множитель монет (3/5)'
+        assert plain(shop._catalog[1].name) == 'Множитель опыта (4/5)'
 
     def test_catalog_is_indexed_by_id(self, shop: Shop) -> None:
         assert shop._catalog_by_id[0].name == next(
@@ -42,7 +47,7 @@ class TestCatalog:
 
 class TestPriceLabels:
     def test_regular_price(self, shop: Shop) -> None:
-        assert shop._price_label(shop._catalog_by_id[3]) == '300 монет'
+        assert plain(shop._price_label(shop._catalog_by_id[3])) == '300 монет'
 
     def test_max_price(self, shop: Shop) -> None:
         shop._player.balance_multiplier = 5
@@ -75,7 +80,7 @@ class TestPriceLabels:
         label = shop._price_label(shop._catalog_by_id[3])
 
         assert 'СКИДКА' not in label
-        assert '300 монет' == label
+        assert '300 монет' == plain(label)
 
     def test_expired_discount_is_not_applied(self, shop: Shop) -> None:
         shop._ctx.daily.discount_item_id = 3
