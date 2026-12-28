@@ -51,6 +51,12 @@ jobs:
       - name: Build binary
         run: uv run pyinstaller --noconfirm --clean mini-store.spec
 
+      - name: Show build output
+        shell: bash
+        run: |
+          echo "Contents of dist:"
+          ls -lah dist/
+
       - name: Smoke test (Linux)
         if: runner.os == 'Linux'
         run: ./dist/mini-store --version
