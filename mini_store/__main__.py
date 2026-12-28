@@ -72,6 +72,8 @@ def select_or_create_player(db: JsonDataBase) -> Player:
 
     players.sort(key=lambda p: p.id)
 
+    set_language(players[0].language)
+
     while True:
         cls()
         print(f'=== {tr("save_select_title")} ===\n')

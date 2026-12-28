@@ -130,7 +130,7 @@
     "sections_game_craps": "Craps",
     "sections_choose_language": "Choose language:",
     "sections_language_changed": "Language changed!",
-    "sections_press_q_return": "Press \"q\" to return to the menu",
+    "sections_press_q_return": "Press \"q\" to return to the menu...",
     "sections_mining_started": "Mining farm is running! [Press Q to exit]",
     "sections_mining_progress": "Mining... Your balance",
     "sections_buy_farm_first": "Buy a farm from the shop first!",
@@ -361,7 +361,7 @@
     "rebirth_menu": "Rebirth",
     "secret_shop_menu": "Secret Shop",
     "rebirth_title": "Rebirth",
-    "rebirth_number": "Rebirth: {number}/10",
+    "rebirth_number": "Rebirth: {number}",
     "rebirth_required_coins": "Required coins",
     "rebirth_required_level": "Minimum level",
     "rebirth_not_ready": "You do not meet the rebirth requirements.",
@@ -490,5 +490,6 @@
     "leaderboard_rebirths": "By rebirths",
     "leaderboard_empty": "There are no players to rank yet.",
     "leaderboard_player": "Player #{id}",
-    "leaderboard_local_notice": "Save-slot rankings on this device (not online)."
+    "leaderboard_local_notice": "Save-slot rankings on this device (not online).",
+    "game": "=== Games ==="
 }

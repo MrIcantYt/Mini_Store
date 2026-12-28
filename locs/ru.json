@@ -130,7 +130,7 @@
     "sections_game_craps": "Кости (Craps)",
     "sections_choose_language": "Выберите язык:",
     "sections_language_changed": "Язык изменён!",
-    "sections_press_q_return": "Нажмите \"q\" для выхода / Press \"q\" to return to menu",
+    "sections_press_q_return": "Нажмите \"q\" для выхода в меню...",
     "sections_mining_started": "Майнинг-ферма запущена! [Нажмите Q для выхода]",
     "sections_mining_progress": "Добыча... Ваш баланс",
     "sections_buy_farm_first": "Сначала купите ферму в каталоге!",
@@ -361,7 +361,7 @@
     "rebirth_menu": "Перерождение",
     "secret_shop_menu": "Секретный магазин",
     "rebirth_title": "Перерождение",
-    "rebirth_number": "Перерождение: {number}/10",
+    "rebirth_number": "Перерождение: {number}",
     "rebirth_required_coins": "Необходимо монет",
     "rebirth_required_level": "Минимальный уровень",
     "rebirth_not_ready": "Недостаточно ресурсов для перерождения.",
@@ -490,5 +490,6 @@
     "leaderboard_rebirths": "По перерождениям",
     "leaderboard_empty": "Пока нет игроков для рейтинга.",
     "leaderboard_player": "Игрок #{id}",
-    "leaderboard_local_notice": "Рейтинг сохранений на этом устройстве (не онлайн)."
+    "leaderboard_local_notice": "Рейтинг сохранений на этом устройстве (не онлайн).",
+    "game": "=== Игры ==="
 }

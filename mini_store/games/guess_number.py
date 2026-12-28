@@ -35,6 +35,7 @@ class Levels(Enum):
 class GuessNumberGame(AbstractGame):
     def play(self):
         cls()
+
         print(f'{Colors.yellow}{tr("guess_title")}{Colors.reset}\n')
 
         level_choose = ask_option(
@@ -64,6 +65,7 @@ class GuessNumberGame(AbstractGame):
 
         if self._player.lucky_amulet:
             parity = tr('guess_even') if guess_number % 2 == 0 else tr('guess_odd')
+
             print(f'\n{tr("guess_number_parity")}: {Colors.yellow}{parity}{Colors.reset}')
 
         if self._player.has_secret_item('survival_charm'):
@@ -92,6 +94,7 @@ class GuessNumberGame(AbstractGame):
 
             if user_number == guess_number:
                 cls()
+
                 self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_WINS)
 
                 if attempts <= 3:
@@ -101,11 +104,13 @@ class GuessNumberGame(AbstractGame):
                     self._ctx.daily.update_contract_progress(ContractKind.GUESS_NUMBER_HARD)
 
                 self._player.record_game_win('guess_number')
+
                 is_win = self._player.check_luck()
                 reward = level_choose.win_reward
 
                 if is_win:
                     reward *= 2
+
                     print(f'\n💥 {tr("guess_lucky_win")}')
 
                 print(
@@ -117,6 +122,7 @@ class GuessNumberGame(AbstractGame):
 
             elif life == 0:
                 cls()
+
                 print(f'{Colors.red}{tr("guess_lost").format(number=guess_number)}{Colors.reset}\n')
                 break
 
