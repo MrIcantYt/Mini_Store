@@ -51,6 +51,25 @@ jobs:
       - name: Build binary
         run: uv run pyinstaller --noconfirm --clean mini-store.spec
 
+      - name: Normalize binary name (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          if [ -f dist/Mini-Store ]; then
+            mv dist/Mini-Store dist/mini-store
+          fi
+          test -f dist/mini-store
+
+      - name: Normalize binary name (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "dist/Mini-Store.exe") {
+            Move-Item "dist/Mini-Store.exe" "dist/mini-store.exe"
+          }
+          if (!(Test-Path "dist/mini-store.exe")) {
+            throw "Windows binary not found"
+          }
+
       - name: Show build output
         shell: bash
         run: |
@@ -103,7 +122,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          name: Mini-Store ${{ github.ref_name }}
+          name: Mini-Store V1.0
           body_path: .github/release-notes/${{ github.ref_name }}.md
           files: release/*
           fail_on_unmatched_files: true
