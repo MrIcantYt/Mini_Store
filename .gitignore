@@ -4,7 +4,6 @@
 htmlcov/
 build/
 dist/
-*.spec
 
 # Save
 game.db

@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field, fields
 from os import PathLike
@@ -5,7 +7,7 @@ from pathlib import Path
 from shutil import copy2
 from typing import Any, Final
 
-from mini_store.config import CONFIG
+from mini_store.config import Config
 from mini_store.exceptions import SignCheckError
 from mini_store.models import DailyContext, Player
 from mini_store.sign import SignedJson
@@ -102,7 +104,7 @@ class AbstractDataBase(ABC):
 class JsonDataBase(AbstractDataBase):
     def __init__(self, db_path: str | PathLike[str] = Path('game.json')) -> None:
         self.path = Path(db_path)
-        self.json = SignedJson(self.path, check_sign=not CONFIG.is_debug)
+        self.json = SignedJson(self.path, check_sign=not Config.is_debug)
 
     @property
     def _base_struct(self) -> dict[str, Any]:
@@ -154,7 +156,7 @@ class JsonDataBase(AbstractDataBase):
                     record = {**record, 'has_coffee': True}
 
                 save = Save(player=Player.from_dict(_normalize_player_data(record)))
-            except KeyError, TypeError, ValueError:
+            except (KeyError, TypeError, ValueError):
                 continue
 
             saves[str(save.id)] = save.to_dict()
@@ -175,7 +177,7 @@ class JsonDataBase(AbstractDataBase):
 
         try:
             raw = self.json.load()
-        except FileNotFoundError, SignCheckError, TypeError, ValueError:
+        except (FileNotFoundError, SignCheckError, TypeError, ValueError):
             # Let the caller decide how to recover. `select_or_create_player`
             # catches these errors, notifies the user and calls `reset()`.
             return
@@ -204,7 +206,7 @@ class JsonDataBase(AbstractDataBase):
         for raw_save in saves.values():
             try:
                 result.append(Save.from_dict(raw_save))
-            except KeyError, TypeError, ValueError:
+            except (KeyError, TypeError, ValueError):
                 # One broken slot must not make all other saves unreadable.
                 continue
 
@@ -218,7 +220,7 @@ class JsonDataBase(AbstractDataBase):
 
         try:
             return Save.from_dict(raw_save)
-        except KeyError, TypeError, ValueError:
+        except (KeyError, TypeError, ValueError):
             return None
 
     def delete_save(self, id: int) -> None:

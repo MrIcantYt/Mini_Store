@@ -247,14 +247,26 @@ class TestBlackjack:
         assert ctx.player.bank_turns == 0
         assert ctx.player.bank_deposit == 1000
 
-    @pytest.mark.parametrize('bet', ['all', 'все'])
+    @pytest.mark.parametrize(
+        ('bet', 'language'),
+        [
+            ('all', 'en'),
+            ('все', 'ru'),
+        ],
+    )
     def test_all_in_bet(
         self,
         feed_input: Callable[..., None],
         set_blackjack_cards: Callable[..., None],
         ctx: GameContext,
         bet: str,
+        monkeypatch: pytest.MonkeyPatch,
+        language: str,
     ) -> None:
+        monkeypatch.setattr(
+            'mini_store.games.blackjack.get_language',
+            lambda: language,
+        )
         ctx.player.balance = 1000
         game = BlackjackGame(ctx)
         set_blackjack_cards([10, 9], [10, 8])

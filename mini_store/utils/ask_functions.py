@@ -2,10 +2,18 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from mini_store.colors import Colors
+from mini_store.translations import get_language
 
 
 def ask_confirmation(prompt: str) -> bool:
-    return input(prompt + '\n[Да/Нет]: ').lower() in ['д', 'да']
+    is_russian = get_language() == 'ru'
+
+    hint = '[Д/н]' if is_russian else '[Y/n]'
+    answer = input(f'{prompt}\n{hint}: ').strip().lower()
+
+    affirmative = {'д', 'да'} if is_russian else {'y', 'yes'}
+
+    return answer in affirmative
 
 
 @dataclass(slots=True)
@@ -58,30 +66,7 @@ def ask_number(
     """Reads an integer from the user with bounds checking.
 
     Re-prompts on invalid input until a valid number is entered or the
-    user cancels. Invalid input includes non-numeric strings and values
-    outside the allowed range.
-
-    Args:
-        prompt (str): The input prompt shown to the user.
-        min (int): Minimum accepted value (inclusive). Defaults to 1.
-        max (int | None): Maximum accepted value (inclusive). If None,
-            the upper bound is not checked.
-        allow_cancel (bool): If True, the user can cancel by entering
-            cancel_on.
-        cancel_on (str): Cancellation string. Compared case-insensitively.
-            Only used when allow_cancel=True.
-        hidden_values (list[int] | None): Values that bypass the min/max
-            bounds. Intended for secret codes and hidden menu options.
-            If a value is in this list, it is returned immediately,
-            regardless of the bounds.
-
-    Returns:
-        int | None: The parsed integer, or None if the user cancelled.
-
-    Example:
-        >>> n = ask_number('How many? ', min=1, max=10)
-        >>> if n is None:
-        ...     print('Cancelled')
+    user cancels.
     """
     while True:
         raw = input(prompt).strip().lower()
@@ -115,44 +100,7 @@ def ask_option[T](
     cancel_on: str = 'q',
     blank_line: bool = True,
 ) -> T | None:
-    """Prompts the user to pick a menu option by number.
-
-    Visible options are printed and numbered. By default they are
-    numbered sequentially starting at 1, skipping positions already
-    taken by options with a fixed position. Hidden options are not
-    printed but can be selected by entering their number manually.
-    Spacers print blank lines and have no number or value.
-
-    Args:
-        prompt (str): The input prompt shown to the user.
-        options (list[Option[T] | HiddenOption[T] | Spacer]): List of
-            visible options, hidden options, and spacers. Visible options
-            are numbered automatically unless a fixed position is set.
-            Hidden options use their explicit number. Spacers insert
-            blank lines into the output.
-        allow_cancel (bool): If True, the user can cancel the selection
-            by entering cancel_on.
-        cancel_on (str): Cancellation string. Compared case-insensitively.
-            Only used when allow_cancel=True.
-
-    Returns:
-        T | None: The value of the chosen option, or None if the user
-            cancelled or the entered number does not match any option.
-
-    Raises:
-        ValueError: If two options share the same number.
-
-    Example:
-        >>> options = [
-        ...     Option('Shop', open_shop),
-        ...     Spacer(),
-        ...     Option('Games', open_games, position=5),
-        ...     HiddenOption(666, easter_egg),
-        ... ]
-        >>> choice = ask_option('Choose a menu item: ', options)
-        >>> if choice is not None:
-        ...     choice()
-    """
+    """Prompts the user to pick a menu option by number."""
     by_number: dict[int, T] = {}
     hidden_numbers: list[int] = []
     visible_entries: list[tuple[int, str, Colors | None] | Spacer] = []
@@ -185,9 +133,10 @@ def ask_option[T](
 
         if number in by_number:
             raise ValueError(f'Duplicate option number: {number}')
+
         by_number[number] = opt.value
 
-    options_only = [e for e in visible_entries if not isinstance(e, Spacer)]
+    options_only = [entry for entry in visible_entries if not isinstance(entry, Spacer)]
     options_only.sort()
 
     for entry in visible_entries:
@@ -198,7 +147,7 @@ def ask_option[T](
             print(f'{color or Colors.reset}{number}. {name}{Colors.reset}')
 
     if blank_line:
-        print()  # blank line before the prompt
+        print()
 
     max_visible = max((num for num, _, _ in options_only), default=0)
 

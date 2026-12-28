@@ -1,11 +1,12 @@
-__all__ = ('CONFIG',)
+__all__ = ('Config',)
 
 from pathlib import Path
 from sys import argv
 from tomllib import loads
-from typing import ClassVar, Final
+from typing import ClassVar
 
-_PYPROJECT = Path(__file__).parent.parent / 'pyproject.toml'
+ROOT = Path(__file__).parent.parent
+_PYPROJECT = ROOT / 'pyproject.toml'
 
 
 def _read_version() -> str:
@@ -14,8 +15,6 @@ def _read_version() -> str:
 
 
 class Config:
+    root: ClassVar[Path] = ROOT
     version: ClassVar[str] = _read_version()
     is_debug: ClassVar[bool] = '-d' in argv
-
-
-CONFIG: Final[Config] = Config()

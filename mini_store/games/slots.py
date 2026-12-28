@@ -4,47 +4,18 @@ from time import sleep
 
 from mini_store.colors import Colors
 from mini_store.models import GameContext
+from mini_store.translations import get_language, tr
 from mini_store.utils import cls, fmt
 
 from .abstract import AbstractGame
 
 
 class Slot(Enum):
-    SEVEN = (
-        '7',
-        30,
-        240,
-        f'{Colors.green}7 ТРИ СЕМЁРКИ В РЯД! У вас выпали три СЕМЁРКИ В РЯД! 7{Colors.reset}',
-        f'{Colors.green}7 ЛЕГЕНДАРНЫЕ ТРИ СЕМЁРКИ В РЯД! 60x МНОЖИТЕЛЬ СРАБОТАЛ! 7{Colors.reset}',
-    )
-    SACK_MONEY = (
-        '💰',
-        15,
-        120,
-        f'{Colors.green}💰 ЧТО В МЕШОЧКЕ? У вас выпали три МЕШКА С ДЕНЬГАМИ! 💰{Colors.reset}',
-        f'{Colors.green}💰 ЛЕГЕНДАРНЫЕ ТРИ МЕШКА! 30x МНОЖИТЕЛЬ СРАБОТАЛ! 💰{Colors.reset}',
-    )
-    CROWN = (
-        '👑',
-        7,
-        60,
-        f'{Colors.green}🔥 ДЖЕКПОТ! У вас выпали три КОРОНЫ! 🔥{Colors.reset}',
-        f'{Colors.green}🔥 ЛЕГЕНДАРНЫЙ VIP-ДЖЕКПОТ! 14x МНОЖИТЕЛЬ СРАБОТАЛ! 🔥{Colors.reset}',
-    )
-    DIAMOND = (
-        '💎',
-        4,
-        40,
-        f'{Colors.green}💎 КРИСТАЛЛЫ! Отличная комбинация! {Colors.reset}',
-        f'{Colors.green}💎 VIP-КРИСТАЛЛЫ! Отличная комбинация хайроллера! {Colors.reset}',
-    )
-    CHERRY = (
-        '🍒',
-        2,
-        20,
-        f'{Colors.green}🍒 Обычный выигрыш! Три вишни в ряд! {Colors.reset}',
-        f'{Colors.green}🍒 VIP-Выигрыш на вишнях! Награда увеличена в 4х! {Colors.reset}',
-    )
+    SEVEN = ('7', 30, 240, 'slots_seven_win', 'slots_seven_vip')
+    SACK_MONEY = ('💰', 15, 120, 'slots_money_win', 'slots_money_vip')
+    CROWN = ('👑', 7, 60, 'slots_crown_win', 'slots_crown_vip')
+    DIAMOND = ('💎', 4, 40, 'slots_diamond_win', 'slots_diamond_vip')
+    CHERRY = ('🍒', 2, 20, 'slots_cherry_win', 'slots_cherry_vip')
 
     symbol: str
     coins_reward: int
@@ -89,8 +60,17 @@ class SlotsGame(AbstractGame):
             Slot.DIAMOND,
             Slot.CROWN,
         ]
+
         if self._player.potion_luck:
-            variants.extend([Slot.DIAMOND, Slot.CROWN, Slot.SACK_MONEY, Slot.SEVEN])
+            variants.extend(
+                [
+                    Slot.DIAMOND,
+                    Slot.CROWN,
+                    Slot.SACK_MONEY,
+                    Slot.SEVEN,
+                ]
+            )
+
         return variants
 
     def _all_slots_is(self) -> Slot | None:
@@ -100,58 +80,54 @@ class SlotsGame(AbstractGame):
     def play(self):
         cls()
 
-        print(f'\n {Colors.yellow}== Игра: Игровой Автомат =={Colors.reset}\n')
+        print(f'{Colors.yellow}{tr("slots_title")}{Colors.reset}\n')
 
         user_bet = (
             input(
-                f"Введите вашу ставку или 'all'/'все' (Ваш баланс: {Colors.yellow}{fmt(self._player.balance)}{Colors.reset} монет): "
+                tr('slots_bet_prompt').format(
+                    balance=f'{Colors.yellow}{fmt(self._player.balance)}{Colors.reset}'
+                )
             )
             .strip()
             .lower()
         )
 
         try:
-            if user_bet in ['all', 'все']:
+            if user_bet == ('все' if get_language() == 'ru' else 'all'):
                 money_player = self._player.balance
-
             else:
                 money_player = int(user_bet)
 
         except ValueError:
             cls()
-
-            print(
-                f"\n{Colors.red}Ошибка! Введите корректное число или слово 'all'/'все'.{Colors.reset}\n"
-            )
+            print(f'{Colors.red}{tr("slots_invalid_bet")}{Colors.reset}\n')
             return
 
         if money_player <= 0:
             cls()
-
             print(
-                f'\n{Colors.red}Ошибка! Ставка {fmt(self._player.balance)} монет невозможна! Нельзя играть на 0 или меньше.{Colors.reset}\n'
+                f'\n{Colors.red}'
+                f'{tr("slots_invalid_amount").format(balance=fmt(self._player.balance))}'
+                f'{Colors.reset}\n'
             )
             return
 
         elif money_player > self._player.balance:
             cls()
-
-            print(
-                f'\n{Colors.red}Ошибка! Нельзя вводить ставку больше своего баланса! {Colors.reset}\n'
-            )
+            print(f'\n{Colors.red}{tr("slots_insufficient_balance")}{Colors.reset}\n')
             return
 
         if money_player == 777 and self._player.balance >= 777:
             self._is_vip = True
 
             print(
-                f'\n{Colors.yellow}⚡ ВНИМАНИЕ! Активирован VIP-режим ХАЙРОЛЛЕРА «777»!⚡{Colors.reset}\n'
-                f'{Colors.red}Ставки максимальны. Риск удвоен. Выигрыш колоссален!{Colors.reset}\n'
-                '\n| 🎰 БAРAБAНЫ VIP-AВТОМAТA СТРЕМИТЕЛЬНО ВРAЩАЮТСЯ... 🎰 |'
+                f'\n{Colors.yellow}{tr("slots_vip_activated")}{Colors.reset}\n'
+                f'{Colors.red}{tr("slots_vip_warning")}{Colors.reset}\n'
+                f'\n{tr("slots_vip_spinning")}'
             )
 
         else:
-            print('\n| 🎰 БAРAБAНЫ КРУТЯТСЯ... 🎰 |')
+            print(f'\n{tr("slots_spinning")}')
 
         self._player.balance -= money_player
 
@@ -166,7 +142,8 @@ class SlotsGame(AbstractGame):
         if self._player.quest_id == 3:
             self._player.quest_progress += 1
 
-        if slot := self._all_slots_is():  # win
+        if slot := self._all_slots_is():
+            self._player.record_game_win('slots')
             win_coins = slot.coins_reward * money_player
             win_xp = slot.xp_reward
             msg = slot.msg
@@ -176,15 +153,20 @@ class SlotsGame(AbstractGame):
                 win_xp *= 2
                 msg = slot.vip_msg
 
-            print(msg, self._player.add_coins_and_xp(coins=win_coins, xp=win_xp), end='\n\n')
+            print(
+                f'{Colors.green}{tr(msg)}{Colors.reset}\n',
+                self._player.add_coins_and_xp(
+                    coins=win_coins,
+                    xp=win_xp,
+                ),
+                end='\n\n',
+            )
             return
 
         if self._is_vip:
-            print(
-                f'{Colors.red}💥 КРАХ ХАЙРОЛЛЕРА! Слот заблокирован. С вашего баланса списан ДВОЙНОЙ штраф за риск!{Colors.reset}'
-            )
+            print(f'{Colors.red}{tr("slots_vip_loss")}{Colors.reset}')
 
             self._player.balance -= money_player
             return
 
-        print('🔴 Увы, комбинация пустая. Вы потеряли свою ставку. Попробуйте еще раз!\n')
+        print(f'{Colors.red}{tr("slots_loss")}{Colors.reset}\n')

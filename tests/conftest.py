@@ -1,5 +1,5 @@
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -7,6 +7,14 @@ import pytest
 import mini_store.utils
 from mini_store.db import AbstractDataBase, Save
 from mini_store.models import DailyContext, GameContext, Player
+from mini_store.translations import LanguageEnum, set_language
+
+
+@pytest.fixture(autouse=True)
+def reset_language() -> Iterator[None]:
+    set_language(LanguageEnum.RU)
+    yield
+    set_language(LanguageEnum.RU)
 
 
 @pytest.fixture
